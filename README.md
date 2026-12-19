@@ -11,9 +11,13 @@ nhúng vào bài dạy. Học 15 phút, dùng được 5 phút trong lớp.
 - Tiến độ + sổ minh chứng lưu trên máy người dùng (localStorage), không tài
   khoản, không máy chủ. Chuyển máy bằng một mã QR hoặc file JSON.
 - Giọng đọc/chấm nói bằng API miễn phí của trình duyệt.
+- Trò chơi "Bắn cá mập · Đánh từ dưới biển" (cải biên game của thầy Trần Hồng Quân):
+  bộ câu cài sẵn sinh tự động từ `data/content.json` — bài sắp dạy theo hồ sơ,
+  hải trình chung 9 đảo, thuật ngữ/câu dạy theo môn+khối, ôn câu chưa thuộc;
+  điểm cao nhất lưu trên máy, chơi game không tự đổi trạng thái đã thuộc.
 
 ## Cấu trúc
-- `index.html`, `css/style.css`, `js/app.js` — giao diện và logic
+- `index.html`, `css/style.css`, `js/app.js`, `js/game.js` — giao diện, logic và trò chơi
 - `js/progress-codec.js` — mã hóa tiến độ vào một mã QR (2 bit/câu)
 - `data/content.json` — toàn bộ nội dung (sửa nội dung ở đây)
 - `assets/` — tranh bản đồ, ảnh thẻ học, bộ icon riêng (model tạo ảnh)

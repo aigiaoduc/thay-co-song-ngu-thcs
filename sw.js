@@ -4,13 +4,14 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v2.1.0-tu-cap-nhat";
+const VERSION = "v2.2.0-tro-choi";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",
   "index.html",
   "css/style.css",
   "js/app.js",
+  "js/game.js",
   "js/progress-codec.js",
   "js/qrcode.min.js",
   "js/jsqr.min.js",
@@ -47,6 +48,11 @@ const PRECACHE = [
   "assets/icons-custom/thu-vien.png",
   "assets/icons-custom/tinh-huong.png",
   "assets/icons-custom/tong-quan.png",
+  "assets/icons-custom/tro-choi.png",
+  "assets/tro-choi/nen-bien.webp",
+  "assets/tro-choi/bia-tro-choi.webp",
+  "assets/tro-choi/tho-lan.webp",
+  "assets/tro-choi/ca-map.webp",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
   "assets/mon-hoc/cong-nghe.webp",
