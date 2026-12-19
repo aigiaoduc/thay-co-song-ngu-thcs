@@ -4,7 +4,7 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v1.0.1-goatcounter";
+const VERSION = "v1.1.1-doi-ten";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",
@@ -13,6 +13,7 @@ const PRECACHE = [
   "js/app.js",
   "js/progress-codec.js",
   "js/qrcode.min.js",
+  "js/jsqr.min.js",
   "data/content.json",
   "manifest.webmanifest",
   "assets/hero/hero-thay-co-song-ngu.webp",

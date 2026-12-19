@@ -3,8 +3,8 @@
 Ứng dụng web miễn phí giúp giáo viên bộ môn THCS tự học tiếng Anh vừa sức để
 nhúng vào bài dạy. Học 15 phút, dùng được 5 phút trong lớp.
 
-- Phần chung 1–9 theo trình tự tiết học (108 câu, 46 tình huống lồng ghép).
-- 11 quần đảo phân môn, đảo khối 6–9, bến chủ đề theo khung Kết nối tri thức;
+- Hải trình chung — 9 đảo theo trình tự tiết học (108 câu, 46 tình huống lồng ghép): câu nói dùng trong mọi tiết học, môn nào cũng học.
+- Quần đảo môn học: 11 môn, đảo khối 6–9, bến chủ đề theo khung Kết nối tri thức; thuật ngữ và câu lệnh riêng của môn thầy cô dạy;
   mỗi môn 2 bài mẫu trọn (GDTC 4 bài): thuật ngữ, câu dạy theo cụm, tình
   huống nói + máy chấm mức nghe hiểu, hoạt động song ngữ, phiếu in, thẻ nhắc,
   chiếu lớp 16:9.

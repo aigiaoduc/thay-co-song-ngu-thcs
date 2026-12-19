@@ -43,8 +43,18 @@
     return Uint8Array.from(bin, (c) => c.charCodeAt(0));
   }
 
-  /* states: mảng số 0..3 theo thứ tự cố định. settingsByte: cài đặt gói 1 byte. */
-  function encode(states, settingsByte) {
+  function utf8(str) {
+    return typeof TextEncoder !== "undefined" ? Array.from(new TextEncoder().encode(str || ""))
+      : Array.from(Buffer.from(str || "", "utf8"));
+  }
+  function fromUtf8(bytes) {
+    return typeof TextDecoder !== "undefined" ? new TextDecoder().decode(Uint8Array.from(bytes))
+      : Buffer.from(bytes).toString("utf8");
+  }
+  /* states: mảng số 0..3 theo thứ tự cố định. settingsByte: cài đặt gói 1 byte.
+     profile (tùy chọn): {name, subject, grade} — bản v2 mang theo tên người học,
+     mã v1 cũ vẫn đọc được (profile = null). */
+  function encode(states, settingsByte, profile) {
     const count = states.length;
     // Dày: 2 bit/câu
     const dense = [];
@@ -60,9 +70,16 @@
       if (st > 0) { varint(i - prev - 1, sparse); sparse.push(st & 3); prev = i; }
     });
     const useSparse = sparse.length < dense.length;
-    const body = [1, useSparse ? 1 : 0]; // phiên bản, cờ thưa
+    const hasProfile = !!(profile && (profile.name || profile.subject || profile.grade));
+    const body = [hasProfile ? 2 : 1, useSparse ? 1 : 0]; // phiên bản, cờ thưa
     varint(count, body);
     body.push(settingsByte & 0xff);
+    if (hasProfile) {
+      const nameB = utf8(String(profile.name || "").slice(0, 60));
+      const subjB = utf8(String(profile.subject || "").slice(0, 40));
+      body.push(nameB.length, ...nameB, subjB.length, ...subjB,
+        Math.max(0, Math.min(12, Number(profile.grade) || 0)));
+    }
     body.push(...(useSparse ? sparse : dense));
     const cs = checksum(body);
     body.push(cs & 0xff, (cs >> 8) & 0xff);
@@ -79,10 +96,19 @@
     if (checksum(body) !== cs) throw new Error("Mã tiến độ bị hỏng, thầy cô quét/nhập lại giúp em");
     const pos = { i: 0 };
     const version = body[pos.i++];
-    if (version !== 1) throw new Error("Mã tiến độ phiên bản chưa hỗ trợ");
+    if (version !== 1 && version !== 2) throw new Error("Mã tiến độ phiên bản chưa hỗ trợ");
     const sparse = body[pos.i++] === 1;
     const count = readVarint(body, pos);
     const settingsByte = body[pos.i++];
+    let profile = null;
+    if (version === 2) {
+      const nameLen = body[pos.i++];
+      const name = fromUtf8(body.slice(pos.i, pos.i + nameLen)); pos.i += nameLen;
+      const subjLen = body[pos.i++];
+      const subject = fromUtf8(body.slice(pos.i, pos.i + subjLen)); pos.i += subjLen;
+      const grade = body[pos.i++] || "";
+      profile = { name, subject, grade: grade ? String(grade) : "" };
+    }
     const states = new Array(count).fill(0);
     if (sparse) {
       let idx = -1;
@@ -97,7 +123,7 @@
         states[i] = (b >> ((i & 3) * 2)) & 3;
       }
     }
-    return { states, settingsByte, count };
+    return { states, settingsByte, count, profile };
   }
 
   return { encode, decode, PREFIX };

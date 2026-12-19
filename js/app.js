@@ -1,7 +1,7 @@
 "use strict";
-/* Thầy Cô Song Ngữ — THCS · Bản hoàn thiện (phần chung 1-9 + 11 quần đảo phân môn + sổ minh chứng)
-   - Hải trình đảo 9 phần chung + quần đảo phân môn (chuyển Bản đồ/Danh sách)
-   - Phần chung 1-9: mỗi phần 12 câu, cụm linh hoạt 1-3 câu -> tình huống dùng ngay
+/* Thầy Cô Song Ngữ — THCS · Bản hoàn thiện (hải trình chung 9 đảo + 11 quần đảo môn học + sổ minh chứng)
+   - Hải trình chung 9 đảo + quần đảo môn học (chuyển Bản đồ/Danh sách)
+   - Hải trình chung, đảo 1-9: mỗi phần 12 câu, cụm linh hoạt 1-3 câu -> tình huống dùng ngay
    - Giọng đọc + chấm nói bằng API miễn phí của trình duyệt
    - Tiến độ lưu trên máy người dùng (localStorage), chuyển máy bằng 1 mã QR
      (mỗi câu 2 bit, xem progress-codec.js) hoặc file JSON. Không Firebase. */
@@ -19,6 +19,8 @@ function loadStore() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
     return {
+      profile: Object.assign({ name: "", subject: "", grade: "" }, raw.profile || {}),
+      profileSkipped: !!raw.profileSkipped,
       states: raw.states || {},
       evidence: Array.isArray(raw.evidence) ? raw.evidence : [],
       lastBackupAt: raw.lastBackupAt || null,
@@ -26,7 +28,7 @@ function loadStore() {
       settings: Object.assign({ voice: "auto", rate: 0.85, phonetic: true, repeat: 1, backupRemind: true }, raw.settings || {})
     };
   } catch (e) {
-    return { states: {}, evidence: [], lastBackupAt: null, backupSnoozeUntil: null, settings: { voice: "auto", rate: 0.85, phonetic: true, repeat: 1, backupRemind: true } };
+    return { profile: { name: "", subject: "", grade: "" }, profileSkipped: false, states: {}, evidence: [], lastBackupAt: null, backupSnoozeUntil: null, settings: { voice: "auto", rate: 0.85, phonetic: true, repeat: 1, backupRemind: true } };
   }
 }
 function saveStore() {
@@ -52,7 +54,7 @@ function esc(s) {
   }[c]));
 }
 
-/* Bộ icon riêng hải trình đảo (assets/icons-custom/, vẽ bằng model tạo ảnh) */
+/* Bộ icon riêng hải trình chung (assets/icons-custom/, vẽ bằng model tạo ảnh) */
 const icon = (name, cls = "ico") => `<img class="${cls}" src="assets/icons-custom/${name}.png" alt="" aria-hidden="true" loading="lazy">`;
 
 /* ---------- Đếm lượt dùng ẩn danh (GoatCounter) ----------
@@ -90,15 +92,15 @@ function initUsageLinks() {
   document.addEventListener("click", (e) => {
     const tagged = e.target.closest("[data-analytics]");
     if (tagged) trackUsage(tagged.dataset.analytics, tagged.dataset.analyticsTitle || tagged.dataset.analytics);
-    const a = e.target.closest('a[href^="#quan-dao-"], a[href^="#bai-phan-"]');
+    const a = e.target.closest('a[href^="#/quan-dao-"], a[href^="#/bai-phan-"], a[href^="#quan-dao-"], a[href^="#bai-phan-"]');
     if (!a) return;
-    const hash = a.getAttribute("href").slice(1);
+    const hash = a.getAttribute("href").replace(/^#\//, "");
     if (hash.startsWith("quan-dao-")) {
       const slug = hash.slice("quan-dao-".length);
       trackUsage("vao-mon-" + slug, "Vào môn " + slug);
     } else {
       const n = hash.slice("bai-phan-".length);
-      trackUsage("mo-bai-phan-" + n, "Mở bài phần chung " + n);
+      trackUsage("mo-bai-phan-" + n, "Mở bài hải trình chung " + n);
     }
   });
 }
@@ -167,15 +169,44 @@ function feedbackHTML(target, heard) {
   return { pct, html: `<p>${msg} <strong>(máy nghe hiểu ${pct}%)</strong></p><p>${words}</p><p class="heard">Máy nghe được: “${esc(heard)}”</p>` };
 }
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-function listenOnce(onResult, onError) {
+/* Phiên nghe chấm nói: nút biến thành "Dừng nghe" bấm là dừng ngay và chấm
+   phần đã nghe; tự dừng sau 12 giây hoặc 5 giây không có tiếng nào nhận được,
+   tránh kẹt khi âm thanh ngoài ồn kéo dài. Trạng thái nút luôn trở về cũ. */
+function listenSession(btn, idleHTML, onResult, onError) {
   if (!Recognition) { onError("unsupported"); return; }
   const rec = new Recognition();
   rec.lang = "en-US";
-  rec.interimResults = false;
+  rec.interimResults = true;
+  rec.continuous = false;
   rec.maxAlternatives = 1;
-  rec.onresult = (e) => onResult(e.results[0][0].transcript);
-  rec.onerror = () => onError("error");
-  try { rec.start(); } catch (e) { onError("error"); }
+  let heard = "", finished = false, userStopped = false;
+  const restore = () => { btn.disabled = false; btn.classList.remove("is-listening"); btn.innerHTML = idleHTML; btn.onclick = null; };
+  const finish = (fn, arg) => {
+    if (finished) return; finished = true;
+    clearTimeout(hardTimer); clearTimeout(quietTimer);
+    restore(); fn(arg);
+  };
+  const hardTimer = setTimeout(() => { try { rec.stop(); } catch (e) {} }, 12000);
+  let quietTimer = setTimeout(() => { try { rec.stop(); } catch (e) {} }, 6000);
+  btn.disabled = false;
+  btn.classList.add("is-listening");
+  btn.innerHTML = icon("doc-theo") + " Đang nghe… bấm để dừng";
+  btn.onclick = () => { userStopped = true; try { rec.stop(); } catch (e) { finish(onError, "cancelled"); } };
+  rec.onresult = (e) => {
+    heard = Array.from(e.results).map((r) => r[0].transcript).join(" ").trim();
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(() => { try { rec.stop(); } catch (err) {} }, 2500);
+    if (e.results[e.results.length - 1].isFinal && heard) finish(onResult, heard);
+  };
+  rec.onerror = (e) => {
+    if (heard) finish(onResult, heard);
+    else finish(onError, userStopped ? "cancelled" : (e.error || "error"));
+  };
+  rec.onend = () => {
+    if (heard) finish(onResult, heard);
+    else finish(onError, userStopped ? "cancelled" : "no-speech");
+  };
+  try { rec.start(); } catch (e) { finish(onError, "error"); }
 }
 
 /* Ghi âm nghe lại tự so sánh (phương án khi máy không nhận diện được). */
@@ -201,7 +232,7 @@ async function recordOnce(btn, audioEl) {
   }
 }
 
-/* ---------- Hải trình đảo ---------- */
+/* ---------- Hải trình chung — 9 đảo ---------- */
 function partState(partId) {
   const lesson = DATA && (DATA.lessons || []).find((l) => l.partId === partId);
   if (!lesson) return 0;
@@ -219,7 +250,7 @@ function renderMap(parts, subjects) {
   $("#seaMap").innerHTML =
     `<picture class="sea-painting">
        <source media="(max-width:760px)" srcset="assets/ban-do/hai-trinh-doc.webp">
-       <img src="assets/ban-do/hai-trinh-ngang.webp" alt="Tranh hải trình 9 đảo phần chung nối tuyến đường biển" loading="lazy">
+       <img src="assets/ban-do/hai-trinh-ngang.webp" alt="Tranh hải trình chung 9 đảo nối tuyến đường biển" loading="lazy">
      </picture>` +
     parts.map((p, i) => {
       const st = partState(p.id);
@@ -234,7 +265,7 @@ function renderMap(parts, subjects) {
     <article class="arch-island">
       <img src="${esc(s.img)}" alt="Quần đảo môn ${esc(s.name)}" loading="lazy">
       <h4>${esc(s.name)}</h4><p>${esc(s.en)}</p>
-      <p><a class="chip-btn primary" href="#quan-dao-${s.slug}">${icon("hoat-dong")} Học ngay</a></p>
+      <p><a class="chip-btn primary" href="#/quan-dao-${s.slug}">${icon("hoat-dong")} Học ngay</a></p>
     </article>`).join("");
 }
 function renderMapStates() {
@@ -263,23 +294,40 @@ function initViewToggle() {
   set(localStorage.getItem("tcsn-view") !== "list");
 }
 
-/* ---------- Danh sách phần/môn/thẻ mẫu (Phần 0) ---------- */
+/* ---------- Danh sách đảo/môn/thẻ mẫu ---------- */
 function renderParts(parts) {
   $("#partsGrid").innerHTML = parts.map((p) => `
     <article class="card">
       <div class="card-img"><img src="${esc(p.img)}" alt="Minh họa: ${esc(p.title)}" loading="lazy">
       <span class="card-badge">Phần ${p.id}</span></div>
       <div class="card-body"><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
-      <p style="margin-top:10px"><a class="chip-btn primary" href="#bai-phan-${p.id}">${icon("bai-hoc")} Học phần này</a></p></div>
+      <p style="margin-top:10px"><a class="chip-btn primary" href="#/bai-phan-${p.id}">${icon("bai-hoc")} Học phần này</a></p></div>
     </article>`).join("");
 }
+function subjectProgress(slug) {
+  const b = DATA && (DATA.branches || []).find((x) => x.slug === slug);
+  if (!b) return { done: 0, total: 0, next: null };
+  const items = b.lessons.flatMap((l) => [...l.terms, ...l.sentences]);
+  const done = items.filter((x) => stateOf(x.id) >= 2).length;
+  const next = b.lessons.find((l) => branchLessonState(l) < 2) || b.lessons[0];
+  return { done, total: items.length, next, branch: b };
+}
 function renderSubjects(subjects) {
-  $("#subjectsGrid").innerHTML = subjects.map((s) => `
-    <article class="card">
+  const mySlug = store.profile && store.profile.subject;
+  const ordered = [...subjects].sort((a, b) => (b.slug === mySlug) - (a.slug === mySlug));
+  $("#subjectsGrid").innerHTML = ordered.map((s) => {
+    const pr = subjectProgress(s.slug);
+    const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0;
+    return `
+    <article class="card ${s.slug === mySlug ? "flagship" : ""}">
       <div class="card-img"><img src="${esc(s.img)}" alt="Minh họa môn ${esc(s.name)}" loading="lazy">
-      <span class="card-badge">2 bài mẫu trọn</span></div>
-      <div class="card-body"><p class="card-en">${esc(s.en)}</p><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p><p style="margin-top:10px"><a class="chip-btn primary" href="#quan-dao-${s.slug}">${icon("hoat-dong")} Vào quần đảo ${esc(s.name)}</a></p></div>
-    </article>`).join("");
+      <span class="card-badge">${s.slug === mySlug ? "Môn của thầy cô" : "2 bài mẫu trọn"}</span></div>
+      <div class="card-body"><p class="card-en">${esc(s.en)}</p><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p>
+      <div class="mini-progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+      <p class="subject-meta">Đã thuộc ${pr.done}/${pr.total} câu & thuật ngữ${pr.next ? ` · Tiếp theo: khối ${pr.next.grade} · ${esc(pr.next.topic)}` : ""}</p>
+      <p style="margin-top:10px"><a class="chip-btn primary" href="#/quan-dao-${s.slug}">${icon("hoat-dong")} Chọn đảo khối ${esc(s.name)}</a></p></div>
+    </article>`;
+  }).join("");
 }
 function renderSamples(samples) {
   $("#samplesGrid").innerHTML = samples.map((s, i) => `
@@ -341,34 +389,44 @@ function situationCard(t, byId, targetIds) {
     </div>
   </article>`;
 }
+const renderedCommon = new Set();
 function renderLessons(lessons) {
-  $("#lessonsContainer").innerHTML = lessons.map((lesson) => {
-    const byId = Object.fromEntries(lesson.sentences.map((x) => [x.id, x]));
-    let flow = "", idx = 0;
-    lesson.clusters.forEach((cluster) => {
-      flow += `<div class="cluster-head"><h3>${esc(cluster.title)}</h3><p>${esc(cluster.note)}</p></div>`;
-      cluster.sentenceIds.forEach((id) => { flow += sentenceCard(byId[id], idx++, lesson.sentences.length); });
-      flow += situationCard(cluster.situation, byId, cluster.sentenceIds);
-    });
-    return `<section class="section lesson-section" id="bai-phan-${lesson.partId}" aria-label="${esc(lesson.title)}">
+  /* Chỉ dựng khung trang, nội dung bài render khi thầy cô bấm vào trang đó
+     để lần mở app đầu tiên nhẹ và nhanh. */
+  $("#lessonsContainer").innerHTML = lessons.map((lesson) => `
+    <section class="section lesson-section" id="bai-phan-${lesson.partId}" aria-label="${esc(lesson.title)}">
+      <p><a class="chip-btn" href="#/phan-chung">${icon("ban-do")} Quay lại hải trình chung — 9 đảo</a></p>
       <div class="section-head">
-        <div><h2>${esc(lesson.title)}</h2><p>${esc(lesson.goal)} Nhịp học linh hoạt theo cụm câu tự nhiên: cụm đi cùng nhau thì học chung rồi dùng cả cụm trong tình huống, câu đứng riêng thì dùng ngay sau 1 câu.</p></div>
+        <div><h2>${esc(lesson.title)}</h2><p>${esc(lesson.goal)}</p></div>
         <span class="pill pill-soft">${lesson.sentences.length} câu · ${lesson.clusters.length} tình huống lồng ghép</span>
       </div>
-      <div class="lesson-flow">${flow}</div>
-      <article class="reminder-card">
-        <h3>${icon("the-nhac")} Thẻ nhắc mang vào lớp · ${esc(lesson.title)}</h3>
-        <p>In trang này hoặc mở trên điện thoại trước giờ dạy. Sau tiết học, quay lại đánh dấu câu đã nói thật.</p>
-        <ul class="reminder-list">${lesson.sentences.map((x) =>
-          `<li><b lang="en">${esc(x.speak || x.en)}</b><span>${esc(x.vi)}</span></li>`).join("")}</ul>
-        <div class="btn-row" style="margin-top:16px"><button class="chip-btn primary" type="button" data-analytics="in-the-nhac" data-analytics-title="In thẻ nhắc" onclick="window.print()">${icon("in-the")} In thẻ nhắc</button></div>
-      </article>
-    </section>`;
-  }).join("");
-  lessons.forEach((lesson) => {
-    const byId = Object.fromEntries(lesson.sentences.map((x) => [x.id, x]));
-    bindLesson(lesson, byId, document.getElementById("bai-phan-" + lesson.partId));
+      <div data-lesson-body><p class="panel-note">Đang chuẩn bị bài học…</p></div>
+    </section>`).join("");
+}
+function openCommonLesson(partId) {
+  const lesson = DATA && DATA.lessons.find((l) => l.partId === Number(partId));
+  if (!lesson || renderedCommon.has(lesson.partId)) return;
+  renderedCommon.add(lesson.partId);
+  trackUsage("mo-bai-phan-" + lesson.partId, "Mở bài hải trình chung " + lesson.partId);
+  const root = document.getElementById("bai-phan-" + lesson.partId);
+  const byId = Object.fromEntries(lesson.sentences.map((x) => [x.id, x]));
+  let flow = "", idx = 0;
+  lesson.clusters.forEach((cluster) => {
+    flow += `<div class="cluster-head"><h3>${esc(cluster.title)}</h3><p>${esc(cluster.note)}</p></div>`;
+    cluster.sentenceIds.forEach((id) => { flow += sentenceCard(byId[id], idx++, lesson.sentences.length); });
+    flow += situationCard(cluster.situation, byId, cluster.sentenceIds);
   });
+  root.querySelector("[data-lesson-body]").innerHTML = `
+    <p class="presenter-note">Nhịp học linh hoạt theo cụm câu tự nhiên: cụm đi cùng nhau thì học chung rồi dùng cả cụm trong tình huống, câu đứng riêng thì dùng ngay sau 1 câu.</p>
+    <div class="lesson-flow">${flow}</div>
+    <article class="reminder-card">
+      <h3>${icon("the-nhac")} Thẻ nhắc mang vào lớp · ${esc(lesson.title)}</h3>
+      <p>In trang này hoặc mở trên điện thoại trước giờ dạy. Sau tiết học, quay lại đánh dấu câu đã nói thật.</p>
+      <ul class="reminder-list">${lesson.sentences.map((x) =>
+        `<li><b lang="en">${esc(x.speak || x.en)}</b><span>${esc(x.vi)}</span></li>`).join("")}</ul>
+      <div class="btn-row" style="margin-top:16px"><button class="chip-btn primary" type="button" data-analytics="in-the-nhac" data-analytics-title="In thẻ nhắc" onclick="window.print()">${icon("in-the")} In thẻ nhắc</button></div>
+    </article>`;
+  bindLesson(lesson, byId, root);
   applyPhoneticSetting();
 }
 function bindLesson(lesson, byId, root) {
@@ -387,19 +445,19 @@ function bindLesson(lesson, byId, root) {
       recordOnce(e.currentTarget, card.querySelector("[data-audio]")));
     card.querySelector('[data-act="speak"]').addEventListener("click", (e) => {
       const btn = e.currentTarget;
+      if (btn.classList.contains("is-listening")) return; /* cú bấm này là Dừng nghe */
       if (!Recognition) {
         fb.innerHTML = "<p>Máy này chưa hỗ trợ nhận diện giọng nói. Thầy cô bấm “Ghi âm nghe lại” rồi so với giọng mẫu nhé.</p>";
         return;
       }
-      btn.disabled = true; btn.innerHTML = icon("doc-theo") + " Đang nghe thầy cô đọc…";
-      listenOnce((heard) => {
-        btn.disabled = false; btn.innerHTML = icon("doc-theo") + " Đọc theo, máy chấm";
+      listenSession(btn, icon("doc-theo") + " Đọc theo, máy chấm", (heard) => {
         const { pct, html } = feedbackHTML(s.speak || s.en, heard);
         fb.innerHTML = html;
         setState(s.id, pct >= 80 ? 2 : Math.max(stateOf(s.id), 1));
-      }, () => {
-        btn.disabled = false; btn.innerHTML = icon("doc-theo") + " Đọc theo, máy chấm";
-        fb.innerHTML = "<p>Máy chưa nghe được. Thầy cô kiểm tra quyền micro, đọc gần hơn rồi thử lại nhé.</p>";
+      }, (err) => {
+        fb.innerHTML = err === "cancelled"
+          ? "<p>Đã dừng nghe. Thầy cô bấm lại khi sẵn sàng nhé.</p>"
+          : "<p>Máy chưa nghe rõ (có thể do tiếng ồn xung quanh). Thầy cô kiểm tra quyền micro, đọc gần hơn rồi thử lại nhé.</p>";
       });
     });
     card.querySelector("[data-used]").addEventListener("change", (e) => {
@@ -423,28 +481,28 @@ function bindLesson(lesson, byId, root) {
     });
     card.querySelector('[data-act="sit-speak"]').addEventListener("click", (e) => {
       const btn = e.currentTarget;
+      if (btn.classList.contains("is-listening")) return;
       if (!Recognition) {
         fb.innerHTML = "<p>Máy này chưa hỗ trợ nhận diện giọng nói. Thầy cô nghe mẫu rồi tự nói to như đang đứng lớp nhé.</p>";
         card.querySelector("[data-reply]").hidden = false;
         return;
       }
-      btn.disabled = true; btn.innerHTML = icon("doc-theo") + " Đang nghe thầy cô nói…";
-      listenOnce((heard) => {
-        btn.disabled = false; btn.innerHTML = icon("doc-theo") + " Thầy cô nói, máy chấm";
+      listenSession(btn, icon("doc-theo") + " Thầy cô nói, máy chấm", (heard) => {
         const { pct, html } = feedbackHTML(joined, heard);
         fb.innerHTML = html;
         card.querySelector("[data-reply]").hidden = false;
         if (pct >= 70) cluster.sentenceIds.forEach((id) => setState(id, Math.max(stateOf(id), 2)));
-      }, () => {
-        btn.disabled = false; btn.innerHTML = icon("doc-theo") + " Thầy cô nói, máy chấm";
-        fb.innerHTML = "<p>Máy chưa nghe được. Thầy cô thử lại, nói chậm và rõ từng câu nhé.</p>";
+      }, (err) => {
+        fb.innerHTML = err === "cancelled"
+          ? "<p>Đã dừng nghe. Thầy cô bấm lại khi sẵn sàng nhé.</p>"
+          : "<p>Máy chưa nghe rõ (có thể do tiếng ồn xung quanh). Thầy cô thử lại, nói chậm và rõ từng câu nhé.</p>";
       });
     });
   });
 }
 
 
-/* ---------- Phân môn: 11 quần đảo, bài học render khi mở ---------- */
+/* ---------- Quần đảo môn học: 11 môn, bài học render khi mở ---------- */
 const renderedLessons = new Set();
 function branchLessonState(lesson) {
   const sts = [...lesson.terms, ...lesson.sentences].map((x) => stateOf(x.id));
@@ -457,59 +515,71 @@ function allBranchLessons() {
 }
 function lessonAnchor(branch, lesson) { return `bai-${branch.slug}-${lesson.grade}`; }
 function renderBranches(branches) {
-  const stateText = ["Chưa học", "Đang học", "Hoàn thành"];
-  $("#branchesContainer").innerHTML = branches.map((b) => {
-    const pos = b.mapPos || [[18,30,30,14],[42,62,70,38],[66,32,30,62],[86,64,70,86]];
-    const islands = b.grades.map((gr, i) => {
-      const lesson = b.lessons.find((l) => l.grade === gr.grade);
-      const st = lesson ? branchLessonState(lesson) : 0;
-      const [x, y, mx, my] = pos[i] || pos[0];
-      const href = lesson ? "#" + lessonAnchor(b, lesson) : "#quan-dao-" + b.slug;
-      return `<a class="island-node ${st === 2 ? "is-done" : st === 1 ? "is-current" : ""}" data-branch-island="${b.slug}-${gr.grade}" href="${href}"
-        style="--x:${x}%;--y:${y}%;--mx:${mx}%;--my:${my}%" aria-label="Đảo khối ${gr.grade} môn ${esc(b.name)}${lesson ? ": bài mẫu " + esc(lesson.topic) : ""} — ${stateText[st]}">
-        <span class="island-num">${st === 2 ? icon("hoan-thanh", "ico island-check") : gr.grade}</span>
-        <span class="island-label"><strong>Khối ${gr.grade}</strong><span class="island-state">${lesson ? stateText[st] : "Sắp mở bài mẫu"}</span></span></a>`;
-    }).join("");
-    const grades = b.grades.map((gr) => {
-      const lesson = b.lessons.find((l) => l.grade === gr.grade);
-      return `<article class="gdtc-grade">
-        <h3>${icon("hoat-dong")} Đảo khối ${gr.grade}</h3>
-        <p class="gdtc-note">Bến chủ đề theo khung Kết nối tri thức ${esc(b.name)} ${gr.grade}. ${lesson ? "Bài mẫu trọn đã mở, các bến còn lại mở dần." : "Bài mẫu khối này sắp mở, thầy cô học bài mẫu ở khối khác trước nhé."}</p>
-        <ul class="topic-list">${gr.topics.map((t) => `
-          <li class="${lesson && t.title === lesson.topic ? "is-sample" : ""}">
-            <span class="topic-part">${esc(t.part)}</span><span>${esc(t.title)}</span>
-            ${lesson && t.title === lesson.topic ? `<a class="chip-btn primary" href="#${lessonAnchor(b, lesson)}">${icon("bai-hoc")} Học bài mẫu</a>` : `<span class="topic-soon">Sắp mở</span>`}
-          </li>`).join("")}</ul>
-      </article>`;
-    }).join("");
-    const placeholders = b.lessons.map((lesson) =>
+  /* Khung trang cho từng quần đảo + bài; nội dung dựng khi bấm tới trang đó. */
+  $("#branchesContainer").innerHTML = branches.map((b) =>
+    `<section class="section branch-section" id="quan-dao-${b.slug}" aria-label="Quần đảo ${esc(b.name)}">
+       <div data-branch-body="${b.slug}"><p class="panel-note">Đang chuẩn bị quần đảo ${esc(b.name)}…</p></div>
+     </section>` +
+    b.lessons.map((lesson) =>
       `<section class="section lesson-section lesson-lazy" id="${lessonAnchor(b, lesson)}" data-lazy-lesson="${lesson.id}" aria-label="${esc(lesson.title)}">
-        <div class="section-head"><div><h2>${esc(lesson.title)}</h2><p>${esc(lesson.goal)}</p></div>
-        <span class="pill pill-soft">${lesson.terms.length} thuật ngữ · ${lesson.sentences.length} câu dạy</span></div>
-        <p><button class="chip-btn primary" type="button" data-open-lesson="${lesson.id}">${icon("bai-hoc")} Mở bài học này</button></p>
-      </section>`).join("");
-    return `<section class="section branch-section" id="quan-dao-${b.slug}" aria-label="Quần đảo ${esc(b.name)}">
-      <div class="section-head">
-        <div><h2>Quần đảo ${esc(b.name)}</h2><p>Bốn đảo khối 6–9 theo khung chủ đề Kết nối tri thức, ${b.lessons.length} bài mẫu trọn đã mở ở khối ${b.lessons.map((l) => l.grade).join(" và ")}. Mỗi bài: thuật ngữ, câu dạy theo cụm, tình huống nói, hoạt động song ngữ, phiếu in, thẻ nhắc và chiếu lớp.</p></div>
-        <span class="pill pill-soft">${esc(b.en)}</span>
-      </div>
-      <div class="sea-map branch-map" aria-label="Tranh quần đảo ${esc(b.name)} bốn đảo khối">
-        <picture class="sea-painting">
-          <source media="(max-width:760px)" srcset="assets/ban-do/quan-dao-${b.slug}-doc.webp">
-          <img src="assets/ban-do/quan-dao-${b.slug}-ngang.webp" alt="Tranh quần đảo ${esc(b.name)} bốn đảo khối 6 đến 9" loading="lazy">
-        </picture>${islands}
-      </div>
-      <div class="gdtc-grades">${grades}</div>
-    </section>${placeholders}`;
+         <p><a class="chip-btn" href="#/quan-dao-${b.slug}">${icon("ban-do")} Quay lại quần đảo ${esc(b.name)}</a></p>
+         <div class="section-head"><div><h2>${esc(lesson.title)}</h2><p>${esc(lesson.goal)}</p></div>
+         <span class="pill pill-soft">${lesson.terms.length} thuật ngữ · ${lesson.sentences.length} câu dạy</span></div>
+         <div data-branch-lesson-body><p class="panel-note">Đang chuẩn bị bài học…</p></div>
+       </section>`).join("")
+  ).join("");
+}
+const renderedBranches = new Set();
+function renderBranch(slug) {
+  const b = DATA && (DATA.branches || []).find((x) => x.slug === slug);
+  if (!b) return;
+  trackUsage("vao-mon-" + slug, "Vào môn " + b.name);
+  const stateText = ["Chưa học", "Đang học", "Hoàn thành"];
+  const pos = b.mapPos || [[18,30,30,14],[42,62,70,38],[66,32,30,62],[86,64,70,86]];
+  const islands = b.grades.map((gr, i) => {
+    const lesson = b.lessons.find((l) => l.grade === gr.grade);
+    const st = lesson ? branchLessonState(lesson) : 0;
+    const [x, y, mx, my] = pos[i] || pos[0];
+    const href = lesson ? "#/" + lessonAnchor(b, lesson) : "#/quan-dao-" + b.slug;
+    return `<a class="island-node ${st === 2 ? "is-done" : st === 1 ? "is-current" : ""}" data-branch-island="${b.slug}-${gr.grade}" href="${href}"
+      style="--x:${x}%;--y:${y}%;--mx:${mx}%;--my:${my}%" aria-label="Đảo khối ${gr.grade} môn ${esc(b.name)}${lesson ? ": bài mẫu " + esc(lesson.topic) : ""} — ${stateText[st]}">
+      <span class="island-num">${st === 2 ? icon("hoan-thanh", "ico island-check") : gr.grade}</span>
+      <span class="island-label"><strong>Khối ${gr.grade}</strong><span class="island-state">${lesson ? stateText[st] : "Sắp mở bài mẫu"}</span></span></a>`;
   }).join("");
-  document.querySelectorAll("[data-open-lesson]").forEach((btn) =>
-    btn.addEventListener("click", () => openBranchLesson(btn.dataset.openLesson, true)));
-  document.querySelectorAll('a[href^="#bai-"]').forEach((a) =>
-    a.addEventListener("click", () => {
-      const id = a.getAttribute("href").slice(1);
-      const sec = document.getElementById(id);
-      if (sec && sec.dataset.lazyLesson) openBranchLesson(sec.dataset.lazyLesson, false);
-    }));
+  const next = b.lessons.find((l) => branchLessonState(l) < 2);
+  const grades = b.grades.map((gr) => {
+    const lesson = b.lessons.find((l) => l.grade === gr.grade);
+    const items = lesson ? [...lesson.terms, ...lesson.sentences] : [];
+    const done = items.filter((x) => stateOf(x.id) >= 2).length;
+    const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+    return `<article class="gdtc-grade">
+      <h3>${icon("hoat-dong")} Đảo khối ${gr.grade}</h3>
+      <div class="mini-progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+      <p class="gdtc-note">${lesson ? `Bài mẫu đã thuộc ${done}/${items.length} câu & thuật ngữ. Bến chủ đề theo khung Kết nối tri thức, học theo thứ tự từ trên xuống.` : "Bài mẫu khối này sắp mở, thầy cô học bài mẫu ở khối khác trước nhé."}</p>
+      <ul class="topic-list">${gr.topics.map((t) => `
+        <li class="${lesson && t.title === lesson.topic ? "is-sample" : ""}">
+          <span class="topic-part">${esc(t.part)}</span><span>${esc(t.title)}</span>
+          ${lesson && t.title === lesson.topic ? `<a class="chip-btn primary" href="#/${lessonAnchor(b, lesson)}">${icon("bai-hoc")} Học bài mẫu</a>` : `<span class="topic-soon">Sắp mở</span>`}
+        </li>`).join("")}</ul>
+    </article>`;
+  }).join("");
+  const body = document.querySelector(`[data-branch-body="${slug}"]`);
+  if (!body) return;
+  body.innerHTML = `
+    <p><a class="chip-btn" href="#/phan-mon">${icon("phan-mon")} Quay lại quần đảo môn học</a></p>
+    <div class="section-head">
+      <div><h2>Quần đảo ${esc(b.name)}</h2><p>Bước 2: chọn đảo khối của thầy cô. Bước 3: học bến bài theo lộ trình, bài mẫu trọn đã mở ở khối ${b.lessons.map((l) => l.grade).join(" và ")}.</p></div>
+      <span class="pill pill-soft">${esc(b.en)}</span>
+    </div>
+    ${next ? `<p class="next-lesson"><a class="btn btn-primary" href="#/${lessonAnchor(b, next)}">${icon("lo-trinh")} Bài gợi ý tiếp theo: khối ${next.grade} · ${esc(next.topic)}</a></p>` : ""}
+    <div class="sea-map branch-map" aria-label="Tranh quần đảo ${esc(b.name)} bốn đảo khối">
+      <picture class="sea-painting">
+        <source media="(max-width:760px)" srcset="assets/ban-do/quan-dao-${b.slug}-doc.webp">
+        <img src="assets/ban-do/quan-dao-${b.slug}-ngang.webp" alt="Tranh quần đảo ${esc(b.name)} bốn đảo khối 6 đến 9" loading="lazy">
+      </picture>${islands}
+    </div>
+    <div class="gdtc-grades">${grades}</div>`;
+  renderedBranches.add(slug);
 }
 function openBranchLesson(lessonId, scroll) {
   const found = allBranchLessons().find(({ lesson }) => lesson.id === lessonId);
@@ -530,7 +600,8 @@ function openBranchLesson(lessonId, scroll) {
   const act = lesson.activity, ws = lesson.worksheet;
   const reminderName = b.slug === "gdtc" ? "Thẻ nhắc mang ra sân" : "Thẻ nhắc mang vào lớp";
   root.classList.remove("lesson-lazy");
-  root.innerHTML = `
+  const lessonBody = root.querySelector("[data-branch-lesson-body]") || root;
+  lessonBody.innerHTML = `
       <div class="section-head">
         <div><h2>${esc(lesson.title)}</h2><p>${esc(lesson.goal)}</p></div>
         <span class="pill pill-soft">${lesson.terms.length} thuật ngữ · ${lesson.sentences.length} câu dạy · ${lesson.clusters.length} tình huống</span>
@@ -538,9 +609,9 @@ function openBranchLesson(lessonId, scroll) {
       <p class="presenter-note">${esc(lesson.presenterNote || "")}</p>
       <div class="btn-row gdtc-actions">
         <button class="chip-btn primary" type="button" data-present="${lesson.id}">${icon("chieu-lop")} Chiếu lớp 16:9</button>
-        <a class="chip-btn" href="#phieu-${b.slug}-${lesson.grade}">${icon("phieu")} Phiếu học tập & kiểm tra</a>
-        <a class="chip-btn" href="#the-${b.slug}-${lesson.grade}">${icon("the-nhac")} ${reminderName}</a>
-        <a class="chip-btn" href="#so-minh-chung">${icon("kiem-tra")} Ghi sổ minh chứng</a>
+        <a class="chip-btn" href="#/${lessonAnchor(b, lesson)}?den=phieu-${b.slug}-${lesson.grade}">${icon("phieu")} Phiếu học tập & kiểm tra</a>
+        <a class="chip-btn" href="#/${lessonAnchor(b, lesson)}?den=the-${b.slug}-${lesson.grade}">${icon("the-nhac")} ${reminderName}</a>
+        <a class="chip-btn" href="#/so-minh-chung">${icon("kiem-tra")} Ghi sổ minh chứng</a>
       </div>
       <div class="cluster-head"><h3>Thuật ngữ của bài</h3><p>Nghe mẫu, đọc theo máy chấm, ẩn chữ nói thử. Thuật ngữ khó phát âm có mẹo riêng từng thẻ.</p></div>
       <div class="lesson-flow">${lesson.terms.map((t, i) => sentenceCard(Object.assign({ kind: "term" }, t), i, lesson.terms.length)).join("")}</div>
@@ -588,7 +659,6 @@ function openBranchLesson(lessonId, scroll) {
   prefetchImages([...lesson.terms, ...lesson.sentences].map((x) => x.img)
     .concat(lesson.clusters.map((c) => c.situation.img)));
   applyPhoneticSetting();
-  if (scroll) root.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function bindPrintButtons() {
   document.addEventListener("click", (e) => {
@@ -666,7 +736,7 @@ function updateNextLesson() {
   const link = $("#nextLessonLink");
   if (!link || !DATA) return;
   const next = DATA.lessons.find((l) => partState(l.partId) < 2) || DATA.lessons[DATA.lessons.length - 1];
-  link.href = "#bai-phan-" + next.partId;
+  link.href = "#/bai-phan-" + next.partId;
   link.innerHTML = icon("lo-trinh") + " Bài sắp dạy của tôi: " + esc(next.title);
 }
 
@@ -711,7 +781,7 @@ let syncSettingsUI = () => {};
 
 /* ---------- Chuyển máy: 1 mã QR + JSON ---------- */
 function currentCode() {
-  return ProgressCodec.encode(SENTENCE_ORDER.map(stateOf), settingsByte());
+  return ProgressCodec.encode(SENTENCE_ORDER.map(stateOf), settingsByte(), store.profile);
 }
 function renderQR() {
   const canvas = $("#qrCanvas");
@@ -733,12 +803,12 @@ function renderQR() {
       "Máy mới mở app, bấm “Quét mã QR” hoặc dán mã ở dưới. Tiến độ chỉ lưu trên máy của thầy cô.";
   } catch (e) { /* giữ nguyên mã cũ */ }
 }
-function previewImport(states, applySettings) {
+function previewImport(states, applySettings, profile) {
   const counts = [0, 0, 0, 0];
   states.forEach((s) => counts[s]++);
   const box = $("#importPreview");
   box.hidden = false;
-  box.innerHTML = `<p>Mã này có: ${counts[2] + counts[3]} câu đã thuộc, ${counts[3]} câu đã dùng thật, ${counts[1]} câu đang học.</p>
+  box.innerHTML = `<p>${profile && profile.name ? `Tiến trình của <strong>${esc(profile.name)}</strong>. ` : ""}Mã này có: ${counts[2] + counts[3]} câu đã thuộc, ${counts[3]} câu đã dùng thật, ${counts[1]} câu đang học.</p>
     <div class="btn-row">
       <button class="chip-btn primary" type="button" id="mergeBtn">Gộp với tiến độ máy này</button>
       <button class="chip-btn" type="button" id="replaceBtn">Thay thế toàn bộ</button>
@@ -750,8 +820,13 @@ function previewImport(states, applySettings) {
       store.states[id] = merge ? Math.max(stateOf(id), incoming) : incoming;
     });
     if (applySettings) { applySettings(); syncSettingsUI(); }
+    if (profile && profile.name && (!merge || !store.profile.name)) {
+      store.profile = { name: profile.name, subject: profile.subject || "", grade: profile.grade || "" };
+      store.profileSkipped = false;
+    }
     saveStore();
-    box.innerHTML = "<p>Đã nhận tiến độ. Thầy cô xem lại hải trình đảo nhé!</p>";
+    renderProfile(); renderRoadmap(); if (DATA) renderSubjects(DATA.subjects);
+    box.innerHTML = "<p>Đã nhận tiến độ. Thầy cô xem lại hải trình chung nhé!</p>";
     document.querySelectorAll("[data-sentence]").forEach((card) => {
       const id = card.dataset.sentence;
       const badge = card.querySelector("[data-state-badge]");
@@ -761,7 +836,8 @@ function previewImport(states, applySettings) {
     });
     renderMapStates();
     renderLibrary();
-    if (DATA && DATA.branches) renderBranches(DATA.branches);
+    const cur = parseRoute();
+    if (cur.page.startsWith("quan-dao-")) renderBranch(cur.page.slice("quan-dao-".length));
   };
   $("#mergeBtn").addEventListener("click", () => apply(true));
   $("#replaceBtn").addEventListener("click", () => apply(false));
@@ -769,8 +845,8 @@ function previewImport(states, applySettings) {
 }
 function importFromCode(code) {
   try {
-    const { states, settingsByte: sb } = ProgressCodec.decode(code);
-    previewImport(states, () => applySettingsByte(sb));
+    const { states, settingsByte: sb, profile } = ProgressCodec.decode(code);
+    previewImport(states, () => applySettingsByte(sb), profile);
   } catch (e) { alert(e.message); }
 }
 function initTransfer() {
@@ -779,7 +855,7 @@ function initTransfer() {
   $("#exportJsonBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify({
       app: "thay-co-song-ngu-thcs", version: 1, exportedAt: new Date().toISOString(),
-      states: store.states, settings: store.settings, evidence: store.evidence, code: currentCode()
+      profile: store.profile, states: store.states, settings: store.settings, evidence: store.evidence, code: currentCode()
     }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -805,19 +881,51 @@ function initTransfer() {
       };
       if (data.code) {
         try {
-          const { states, settingsByte: sb } = ProgressCodec.decode(data.code);
-          return previewImport(states, () => { applySettingsByte(sb); mergeEvidence(); });
+          const { states, settingsByte: sb, profile } = ProgressCodec.decode(data.code);
+          return previewImport(states, () => { applySettingsByte(sb); mergeEvidence(); }, profile || data.profile);
         } catch (e) { alert(e.message); return; }
       }
       const states = SENTENCE_ORDER.map((id) => (data.states || {})[id] || 0);
-      previewImport(states, mergeEvidence);
+      previewImport(states, mergeEvidence, data.profile);
     } catch (err) { alert("File không đúng định dạng tiến độ. Thầy cô chọn lại file JSON đã tải từ app nhé."); }
+  });
+  const dlQr = $("#downloadQrBtn");
+  if (dlQr) dlQr.addEventListener("click", () => {
+    renderQR();
+    const canvas = $("#qrCanvas");
+    const out = document.createElement("canvas");
+    out.width = 720; out.height = 720;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 720, 720);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(canvas, 36, 36, 648, 648);
+    out.toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ma-qr-tien-do-thay-co-song-ngu.png";
+      a.click(); URL.revokeObjectURL(a.href);
+      store.lastBackupAt = new Date().toISOString(); saveStore(); renderBackupReminder();
+    }, "image/png");
+  });
+  const qrImageInput = $("#importQrImage");
+  if (qrImageInput) qrImageInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    trackUsage("quet-qr-chuyen-may", "Tải ảnh QR lên");
+    try {
+      const code = await decodeQrImage(file);
+      if (!code) throw new Error("empty");
+      importFromCode(code);
+    } catch (err) {
+      alert("App chưa đọc được mã trong ảnh này. Thầy cô chọn ảnh QR rõ nét, không bị cắt góc, rồi thử lại nhé.");
+    }
   });
   $("#scanBtn").addEventListener("click", async () => {
     trackUsage("quet-qr-chuyen-may", "Quét QR chuyển máy");
     const video = $("#scanVideo");
     if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
-      alert("Trình duyệt này chưa quét QR trực tiếp được. Thầy cô dùng camera điện thoại quét mã, hoặc dán mã/file JSON nhé.");
+      alert("Trình duyệt này chưa quét QR bằng camera được. Thầy cô bấm “Tải ảnh QR lên” để app tự đọc mã, hoặc dán mã/file JSON nhé.");
       return;
     }
     try {
@@ -838,6 +946,48 @@ function initTransfer() {
       tick();
     } catch (e) { alert("Chưa mở được camera. Thầy cô kiểm tra quyền camera rồi thử lại nhé."); }
   });
+}
+
+/* Đọc mã QR từ ảnh tải lên ngay trên máy (laptop không cần camera).
+   Ưu tiên BarcodeDetector của trình duyệt, dự phòng thư viện jsQR tự chứa;
+   ảnh không gửi đi đâu cả. */
+let jsQrPromise = null;
+function loadJsQr() {
+  if (window.jsQR) return Promise.resolve(window.jsQR);
+  if (!jsQrPromise) jsQrPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = "js/jsqr.min.js";
+    sc.onload = () => resolve(window.jsQR);
+    sc.onerror = reject;
+    document.head.appendChild(sc);
+  });
+  return jsQrPromise;
+}
+async function decodeQrImage(file) {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (bitmap && "BarcodeDetector" in window) {
+    try {
+      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      const codes = await detector.detect(bitmap);
+      if (codes.length) return codes[0].rawValue;
+    } catch (e) { /* rơi xuống jsQR */ }
+  }
+  const jsQR = await loadJsQr();
+  const img = bitmap || await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im); im.onerror = reject;
+    im.src = URL.createObjectURL(file);
+  });
+  const maxSide = 1600;
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const found = jsQR(data.data, canvas.width, canvas.height, { inversionAttempts: "attemptBoth" });
+  return found ? found.data : null;
 }
 
 /* ---------- Tiến độ tổng quan + menu ---------- */
@@ -873,7 +1023,7 @@ function prefetchImages(urls) {
 function lessonOptionsHTML() {
   if (!DATA) return "";
   const common = DATA.lessons.map((l) =>
-    `<option value="${esc(l.title)}">Phần chung · ${esc(l.title)}</option>`).join("");
+    `<option value="${esc(l.title)}">Hải trình chung · ${esc(l.title)}</option>`).join("");
   const branch = allBranchLessons().map(({ branch, lesson }) =>
     `<option value="${esc(lesson.title)}">${esc(branch.name)} · ${esc(lesson.title)}</option>`).join("");
   return common + branch + `<option value="Bài khác">Bài khác (ghi rõ ở ghi chú)</option>`;
@@ -955,10 +1105,15 @@ function renderLibrary() {
   const learned = items.filter((x) => stateOf(x.id) >= 2);
   const used = items.filter((x) => stateOf(x.id) >= 3);
   const show = [...used, ...learned.filter((x) => stateOf(x.id) === 2)].slice(0, 24);
+  const reviewing = items.filter((x) => stateOf(x.id) === 1).slice(0, 12);
   box.innerHTML = `<p class="panel-note">Thầy cô đã thuộc <strong>${learned.length}</strong> câu và thuật ngữ, trong đó <strong>${used.length}</strong> câu đã nói thật trước lớp.</p>` +
+    (reviewing.length ? `<h3 class="lib-sub">Câu đang học, ôn lại cho thuộc</h3><ul class="reminder-list library-list">${reviewing.map((x) =>
+      `<li><b lang="en">${esc(x.speak || x.en)}</b><span>${esc(x.vi)} · ${esc(x.where)}</span><button class="chip-btn" type="button" data-review-speak="${esc(x.speak || x.en)}">${icon("nghe-mau")} Nghe mẫu</button></li>`).join("")}</ul>` : "") +
     (show.length ? `<ul class="reminder-list library-list">${show.map((x) =>
       `<li><b lang="en">${esc(x.speak || x.en)}</b><span>${esc(x.vi)} · ${esc(x.where)} · ${STATE_LABEL[stateOf(x.id)]}</span></li>`).join("")}</ul>`
       : `<p class="panel-note">Học xong câu đầu tiên, thư viện của thầy cô sẽ hiện ở đây.</p>`);
+  box.querySelectorAll("[data-review-speak]").forEach((btn) =>
+    btn.addEventListener("click", () => speak(btn.dataset.reviewSpeak)));
 }
 function renderBackupReminder() {
   const box = $("#backupReminder");
@@ -971,7 +1126,7 @@ function renderBackupReminder() {
   box.hidden = !due;
   if (!due) return;
   box.innerHTML = `<p><strong>Nhắc sao lưu nhẹ nhàng:</strong> tiến độ và sổ minh chứng chỉ nằm trên máy này. Thầy cô tải file JSON hoặc chụp mã QR cất đi, đổi máy là khôi phục được ngay.</p>
-    <div class="btn-row"><a class="chip-btn primary" href="#cai-dat">Sao lưu ngay</a>
+    <div class="btn-row"><a class="chip-btn primary" href="#/cai-dat">Sao lưu ngay</a>
     <button class="chip-btn" type="button" id="snoozeBackupBtn">Nhắc lại sau 7 ngày</button></div>`;
   $("#snoozeBackupBtn").addEventListener("click", () => {
     store.backupSnoozeUntil = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
@@ -979,11 +1134,296 @@ function renderBackupReminder() {
   });
 }
 
+/* ---------- Đăng nhập kiểu riêng: tên người học lưu trên máy ---------- */
+function profileSubjectName() {
+  const s = DATA && DATA.subjects.find((x) => x.slug === store.profile.subject);
+  return s ? s.name : "";
+}
+function renderProfile() {
+  const name = (store.profile.name || "").trim();
+  const label = name || "Đăng nhập";
+  const t = $("#loginBtnText"); if (t) t.textContent = label;
+  const top = $("#loginBtnTop"); if (top) top.textContent = label;
+  const greet = $("#heroGreet");
+  if (greet) {
+    greet.hidden = !name;
+    greet.textContent = name ? `Chào ${name}${profileSubjectName() ? " · " + profileSubjectName() : ""}${store.profile.grade ? " khối " + store.profile.grade : ""}, hôm nay mình học tiếp nhé!` : "";
+  }
+}
+function openProfileModal() {
+  const modal = $("#profileModal");
+  if (!modal) return;
+  $("#profileName").value = store.profile.name || "";
+  const sel = $("#profileSubject");
+  if (DATA && sel.options.length <= 1) {
+    DATA.subjects.forEach((s) => {
+      const o = document.createElement("option");
+      o.value = s.slug; o.textContent = s.name; sel.appendChild(o);
+    });
+  }
+  sel.value = store.profile.subject || "";
+  $("#profileGrade").value = store.profile.grade || "";
+  $("#profileTitle").textContent = store.profile.name ? "Hồ sơ của " + store.profile.name : "Chào thầy cô!";
+  modal.hidden = false;
+  setTimeout(() => $("#profileName").focus(), 60);
+}
+function closeProfileModal() { const m = $("#profileModal"); if (m) m.hidden = true; }
+function initProfile() {
+  renderProfile();
+  ["#loginBtn", "#loginBtnTop"].forEach((sel) => {
+    const b = $(sel); if (b) b.addEventListener("click", openProfileModal);
+  });
+  $("#profileSkip").addEventListener("click", () => {
+    store.profileSkipped = true; saveStore(); closeProfileModal();
+  });
+  $("#profileTransferLink").addEventListener("click", closeProfileModal);
+  $("#profileModal").addEventListener("click", (e) => { if (e.target.id === "profileModal") closeProfileModal(); });
+  $("#profileForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    store.profile = {
+      name: $("#profileName").value.trim().slice(0, 60),
+      subject: $("#profileSubject").value,
+      grade: $("#profileGrade").value
+    };
+    store.profileSkipped = false;
+    saveStore(); renderProfile(); renderRoadmap();
+    if (DATA) renderSubjects(DATA.subjects);
+    closeProfileModal();
+  });
+}
+
+/* ---------- Lộ trình của tôi (trang thật) ---------- */
+function nextSuggestion() {
+  if (!DATA) return null;
+  const myBranch = (DATA.branches || []).find((b) => b.slug === store.profile.subject);
+  if (myBranch) {
+    const lesson = myBranch.lessons.find((l) => branchLessonState(l) < 2);
+    if (lesson) return { href: "#/" + lessonAnchor(myBranch, lesson), label: `${myBranch.name} khối ${lesson.grade} · ${lesson.topic}` };
+  }
+  const part = DATA.lessons.find((l) => partState(l.partId) < 2);
+  if (part) return { href: "#/bai-phan-" + part.partId, label: part.title };
+  return { href: "#/phan-mon", label: "Vào quần đảo môn học để học tiếp" };
+}
+function renderRoadmap() {
+  const box = $("#roadmapBox");
+  if (!box || !DATA) return;
+  const done = SENTENCE_ORDER.filter((id) => stateOf(id) >= 2).length;
+  const used = SENTENCE_ORDER.filter((id) => stateOf(id) >= 3).length;
+  const learning = SENTENCE_ORDER.filter((id) => stateOf(id) === 1).length;
+  const pct = Math.round((done / SENTENCE_ORDER.length) * 100);
+  const currentPart = DATA.lessons.find((l) => partState(l.partId) === 1) ||
+    DATA.lessons.find((l) => partState(l.partId) < 2);
+  const openedSubjects = (DATA.branches || []).filter((b) =>
+    b.lessons.some((l) => [...l.terms, ...l.sentences].some((x) => stateOf(x.id) > 0)));
+  const reviewItems = [];
+  DATA.lessons.forEach((l) => l.sentences.forEach((x) => { if (stateOf(x.id) === 1) reviewItems.push({ ...x, where: l.title }); }));
+  allBranchLessons().forEach(({ lesson }) => [...lesson.terms, ...lesson.sentences]
+    .forEach((x) => { if (stateOf(x.id) === 1) reviewItems.push({ ...x, where: lesson.title }); }));
+  const next = nextSuggestion();
+  const name = (store.profile.name || "").trim();
+  const started = done + learning + used > 0;
+  box.innerHTML = `
+    <div class="roadmap-grid">
+      <article class="panel roadmap-main">
+        <h3>${icon("lo-trinh")} ${name ? "Lộ trình của " + esc(name) : "Lộ trình của thầy cô"}</h3>
+        ${started ? `
+        <p class="roadmap-big">${pct}% <span>đã thuộc (${done}/${SENTENCE_ORDER.length} câu & thuật ngữ)</span></p>
+        <ul class="roadmap-facts">
+          <li>Đang học dở: <strong>${learning} câu</strong></li>
+          <li>Đã nói thật trước lớp: <strong>${used} câu</strong></li>
+          <li>Đảo hải trình chung đang tới: <strong>${currentPart ? esc(currentPart.title) : "Đã qua hết 9 đảo"}</strong></li>
+          <li>Môn đã mở: <strong>${openedSubjects.length ? openedSubjects.map((b) => esc(b.name)).join(", ") : "chưa mở môn nào"}</strong></li>
+          <li>Sổ minh chứng: <strong>${store.evidence.length} tiết</strong> đã ghi</li>
+        </ul>` : `
+        <p>Thầy cô chưa học câu nào. Bắt đầu rất nhẹ: học Phần 1 chào lớp trong 15 phút, mai vào lớp nói được ngay 6 câu đầu tiên.</p>
+        <ol class="roadmap-start">
+          <li>Bấm <strong>Học tiếp</strong> ở dưới để vào bài gợi ý.</li>
+          <li>Nghe mẫu, đọc theo cho máy chấm, gặp tình huống thì nói cả cụm.</li>
+          <li>Sau tiết dạy thật, quay lại đánh dấu câu đã nói và ghi sổ minh chứng.</li>
+        </ol>`}
+        <div class="btn-row">
+          <a class="btn btn-primary" href="${next.href}">${icon("bai-hoc")} Học tiếp: ${esc(next.label)}</a>
+          <a class="chip-btn" href="#/phan-chung">${icon("ban-do")} Xem hải trình chung — 9 đảo</a>
+          <a class="chip-btn" href="#/phan-mon">${icon("phan-mon")} Vào quần đảo môn học</a>
+        </div>
+      </article>
+      <article class="panel">
+        <h3>${icon("doc-theo")} Câu chưa thuộc, ôn lại</h3>
+        ${reviewItems.length ? `<ul class="reminder-list library-list">${reviewItems.slice(0, 8).map((x) =>
+          `<li><b lang="en">${esc(x.speak || x.en)}</b><span>${esc(x.vi)} · ${esc(x.where)}</span></li>`).join("")}</ul>
+          <p><a class="chip-btn" href="#/luyen-noi">${icon("nghe-mau")} Vào luyện nói & thư viện</a></p>`
+        : `<p class="panel-note">Chưa có câu nào đang học dở. Học bài mới, câu chưa thuộc sẽ nằm ở đây để ôn.</p>`}
+      </article>
+    </div>`;
+}
+
+/* ---------- Trang Phiếu & kiểm tra ---------- */
+function renderWorksheets() {
+  const box = $("#worksheetList");
+  if (!box || !DATA) return;
+  box.innerHTML = `<div class="grid grid-subjects">${allBranchLessons().map(({ branch, lesson }) => `
+    <article class="card"><div class="card-body">
+      <p class="card-en">${esc(branch.name)} · Khối ${lesson.grade}</p>
+      <h3>${esc(lesson.topic)}</h3>
+      <p>Phiếu song ngữ ${lesson.worksheet.items.length} mục + kiểm tra nhanh ${lesson.worksheet.quiz.length} câu có tiếng Anh.</p>
+      <p style="margin-top:10px"><a class="chip-btn primary" href="#/${lessonAnchor(branch, lesson)}?den=phieu-${branch.slug}-${lesson.grade}">${icon("phieu")} Mở phiếu của bài</a></p>
+    </div></article>`).join("")}</div>`;
+}
+
+
+/* ---------- Định tuyến: mỗi tính năng một trang riêng ---------- */
+const PAGE_OF = {
+  "tong-quan": "tong-quan", "lo-trinh": "lo-trinh", "phan-chung": "phan-chung",
+  "hai-trinh": "phan-chung", "phan-mon": "phan-mon", "luyen-noi": "luyen-noi",
+  "thu-vien": "luyen-noi", "phieu-kiem-tra": "phieu-kiem-tra",
+  "so-minh-chung": "so-minh-chung", "cai-dat": "cai-dat", "dong-bo": "cai-dat"
+};
+function parseRoute() {
+  let hash = decodeURIComponent(location.hash || "").replace(/^#\/?/, "");
+  const [pagePart, query] = hash.split("?");
+  const params = new URLSearchParams(query || "");
+  let page = pagePart || "tong-quan";
+  if (page === "the-mau") page = "tong-quan";
+  return { page, den: params.get("den") || "" };
+}
+function tagPages() {
+  const tag = (el, page) => { if (el) { el.classList.add("page"); el.dataset.page = page; } };
+  tag($(".hero"), "tong-quan"); tag($("#the-mau"), "tong-quan"); tag($("#dong-bo"), "tong-quan");
+  tag($("#lo-trinh"), "lo-trinh");
+  tag($("#phan-chung"), "phan-chung"); tag($("#hai-trinh"), "phan-chung");
+  tag($("#phan-mon"), "phan-mon");
+  tag($("#phieu-kiem-tra"), "phieu-kiem-tra");
+  tag($("#thu-vien"), "luyen-noi");
+  tag($("#so-minh-chung"), "so-minh-chung");
+  tag($("#cai-dat"), "cai-dat");
+  document.querySelectorAll("#lessonsContainer > section").forEach((el) => tag(el, el.id));
+  document.querySelectorAll("#branchesContainer > section").forEach((el) => tag(el, el.id));
+}
+function navKeyFor(page) {
+  if (page.startsWith("bai-phan-")) return "phan-chung";
+  if (page.startsWith("quan-dao-") || page.startsWith("bai-")) return "phan-mon";
+  return PAGE_OF[page] || page;
+}
+let currentPage = "";
+function applyRoute() {
+  const { page, den } = parseRoute();
+  let target = page;
+  if (DATA) {
+    if (page.startsWith("bai-phan-")) openCommonLesson(page.slice("bai-phan-".length));
+    else if (page.startsWith("quan-dao-")) renderBranch(page.slice("quan-dao-".length));
+    else if (page.startsWith("bai-")) {
+      const found = allBranchLessons().find(({ branch, lesson }) => lessonAnchor(branch, lesson) === page);
+      if (found) openBranchLesson(found.lesson.id, false);
+    }
+    if (page === "lo-trinh") renderRoadmap();
+    if (page === "luyen-noi") renderLibrary();
+    if (page === "phieu-kiem-tra") renderWorksheets();
+    if (page === "phan-mon") renderSubjects(DATA.subjects);
+  }
+  tagPages();
+  const pages = document.querySelectorAll(".page");
+  const known = Array.from(pages).some((el) => el.dataset.page === target);
+  if (!known) target = "tong-quan";
+  pages.forEach((el) => el.classList.toggle("is-active", el.dataset.page === target));
+  const navKey = navKeyFor(target);
+  document.querySelectorAll(".nav-item").forEach((a) => {
+    const href = (a.getAttribute("href") || "").replace(/^#\//, "");
+    a.classList.toggle("is-active", href === navKey || (navKey === "phan-chung" && href === "phan-chung"));
+  });
+  const PAGE_TITLES = {
+    "tong-quan": "Tổng quan", "lo-trinh": "Lộ trình của tôi",
+    "phan-chung": "Hải trình chung — 9 đảo", "phan-mon": "Quần đảo môn học",
+    "luyen-noi": "Luyện nói & thư viện", "phieu-kiem-tra": "Phiếu & kiểm tra",
+    "so-minh-chung": "Sổ minh chứng", "cai-dat": "Cài đặt & chuyển máy"
+  };
+  const titleKey = target.startsWith("bai-phan-") ? "phan-chung"
+    : (target.startsWith("quan-dao-") || target.startsWith("bai-")) ? "phan-mon" : target;
+  document.title = (PAGE_TITLES[titleKey] ? PAGE_TITLES[titleKey] + " · " : "") + "Thầy Cô Song Ngữ — THCS";
+  const changed = target !== currentPage;
+  currentPage = target;
+  if (den) {
+    const el = document.getElementById(den);
+    if (el) setTimeout(() => el.scrollIntoView({ block: "start" }), 60);
+  } else if (changed) {
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  }
+  const sidebar = $("#sidebar"), scrim = $("#scrim");
+  if (sidebar) sidebar.classList.remove("open");
+  if (scrim) scrim.hidden = true;
+}
+window.addEventListener("hashchange", applyRoute);
+
+/* ---------- Đồng bộ nội dung nền + thanh tiến trình góc menu ----------
+   Vào app ngay với khung + dữ liệu lõi; tài nguyên còn lại tải nền vào cache,
+   thanh nhỏ ở menu hiện % thật, đủ thì "Đã đồng bộ 100%". Mất mạng thì giữ
+   nguyên phần đã có, không hiện lỗi kỹ thuật. */
+const SYNC_ASSETS = [
+  "index.html", "css/style.css", "js/app.js", "js/progress-codec.js", "js/qrcode.min.js",
+  "js/jsqr.min.js", "data/content.json", "manifest.webmanifest",
+  "assets/hero/hero-thay-co-song-ngu.webp",
+  "assets/ban-do/hai-trinh-ngang.webp", "assets/ban-do/hai-trinh-doc.webp",
+  ...["an-chu","bai-hoc","ban-do","brand","cai-dat","chieu-lop","doc-theo","ghi-am","hien-chu",
+      "hoan-thanh","hoat-dong","in-the","kiem-tra","lo-trinh","menu","meo","nghe-mau","nhap-len",
+      "phan-chung","phan-mon","phieu","quet-qr","tai-xuong","the-nhac","thu-vien","tinh-huong","tong-quan"]
+      .map((n) => `assets/icons-custom/${n}.png`),
+  "assets/icons/icon-192.png", "assets/icons/icon-512.png",
+  ...["cong-nghe","giao-duc-cong-dan","giao-duc-dia-phuong","giao-duc-the-chat","hoat-dong-trai-nghiem",
+      "khoa-hoc-tu-nhien","lich-su-dia-li","nghe-thuat","ngu-van","thu-vien","tin-hoc","toan"]
+      .map((n) => `assets/mon-hoc/${n}.webp`),
+  ...["phan-1-chao-mo-dau","phan-2-on-dinh-lop","phan-3-gioi-thieu-bai","phan-4-ra-lenh-hoat-dong",
+      "phan-5-dat-cau-hoi","phan-6-khen-nhan-xet","phan-7-chuyen-hoat-dong","phan-8-chot-bai","phan-9-cau-cuu-nguy"]
+      .map((n) => `assets/phan-chung/${n}.webp`),
+  ...["congnghe","gdcd","gddp","gdtc","hdtn","khtn","lsdl","nghethuat","nguvan","tinhoc","toan"]
+      .flatMap((n) => [`assets/ban-do/quan-dao-${n}-ngang.webp`, `assets/ban-do/quan-dao-${n}-doc.webp`])
+];
+function setSyncUI(pct) {
+  const done = pct >= 100;
+  const label = $("#syncLabel"), pctEl = $("#syncPct"), fill = $("#syncFill"), mini = $("#syncMini");
+  if (label) label.textContent = done ? "Đã đồng bộ nội dung" : "Đang đồng bộ nội dung…";
+  if (pctEl) pctEl.textContent = pct + "%";
+  if (fill) fill.style.width = pct + "%";
+  if (mini) mini.textContent = done ? "Đã đồng bộ 100%" : `Đang đồng bộ ${pct}%`;
+}
+async function syncContent() {
+  if (!("caches" in window)) { setSyncUI(100); return; }
+  try {
+    const cache = await caches.open("thay-co-song-ngu-v1.1.1-doi-ten");
+    const total = SYNC_ASSETS.length;
+    let have = 0;
+    const missing = [];
+    for (const url of SYNC_ASSETS) {
+      if (await cache.match(url)) have++;
+      else missing.push(url);
+    }
+    setSyncUI(Math.round((have / total) * 100));
+    if (!missing.length) return;
+    let idx = 0;
+    const worker = async () => {
+      while (idx < missing.length) {
+        const url = missing[idx++];
+        try {
+          const res = await fetch(url);
+          if (res.ok) { await cache.put(url, res.clone()); have++; }
+        } catch (e) { /* mất mạng: giữ phần đã có, lần sau đồng bộ tiếp */ }
+        setSyncUI(Math.round((have / total) * 100));
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    setSyncUI(Math.round((have / total) * 100));
+  } catch (e) { /* không hiện lỗi kỹ thuật */ }
+}
+
+
 async function init() {
   trackUsage("mo-app", "Mở app");
   initUsageLinks();
   initMenu();
+  initProfile();
   syncSettingsUI = initSettings();
+  tagPages();
+  applyRoute(); /* khung trang hiện ngay, không chờ tải hết */
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  syncContent();
   try {
     const res = await fetch("data/content.json");
     DATA = await res.json();
@@ -996,22 +1436,20 @@ async function init() {
     updateNextLesson();
     initEvidence();
     renderLibrary();
+    renderRoadmap();
+    renderWorksheets();
+    renderProfile();
     bindPrintButtons();
-    const hashSec = location.hash && document.getElementById(location.hash.slice(1));
-    if (hashSec && hashSec.dataset.lazyLesson) openBranchLesson(hashSec.dataset.lazyLesson, false);
-    prefetchImages([
-      ...DATA.parts.map((p) => p.img),
-      ...DATA.subjects.map((s) => s.img),
-      "assets/ban-do/hai-trinh-ngang.webp",
-      ...(DATA.branches || []).map((b) => `assets/ban-do/quan-dao-${b.slug}-ngang.webp`)
-    ]);
+    applyRoute();
   } catch (e) { /* giữ khung trang, không hiện lỗi kỹ thuật */ }
   initViewToggle();
   initTransfer();
   renderBackupReminder();
   refreshProgressUI();
-  $("#loading").classList.add("done");
-  setTimeout(() => $("#loading").remove(), 500);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  /* Máy mới vào thẳng trang chuyển máy thì để thầy cô quét/tải QR trước,
+     không bật hộp nhập tên che mất nút nhận tiến độ. */
+  if (!store.profile.name && !store.profileSkipped && parseRoute().page !== "cai-dat") {
+    setTimeout(openProfileModal, 700);
+  }
 }
 document.addEventListener("DOMContentLoaded", init);
