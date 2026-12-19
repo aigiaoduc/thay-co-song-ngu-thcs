@@ -387,3 +387,40 @@ body.presenting{overflow:hidden}
 }
 .hero.page.is-active{display:flex}
 .sync.page.is-active{display:flex}
+
+/* Hộp xác nhận nhập dữ liệu QR/JSON */
+.import-source{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--deep2);margin:0 0 6px}
+.import-source .ico{width:24px;height:24px}
+.import-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.import-box{background:#eef7e8;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.import-box.muted-box{background:#f6f8f4}
+.import-box h3{margin:0 0 8px;font-size:15px;color:var(--deep)}
+.import-box ul{margin:0;padding-left:18px;line-height:1.65;color:#33463f;font-size:14.5px}
+.import-choices{display:grid;gap:10px;margin-top:6px}
+.import-choice{text-align:left;font:inherit;background:#fff;border:1.5px solid var(--green);border-radius:16px;padding:13px 16px;cursor:pointer;display:grid;gap:3px}
+.import-choice:hover{background:#eef7e8}
+.import-choice.primary{background:var(--deep);border-color:var(--deep);color:#fff}
+.import-choice strong{font-size:16px}
+.import-choice span{font-size:13.5px;opacity:.85}
+.import-tag{background:var(--lime);color:var(--deep);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;margin-left:6px}
+.import-danger{background:#b3261e;color:#fff;border:0;cursor:pointer;font:inherit}
+@media (max-width:560px){.import-compare{grid-template-columns:1fr}}
+
+/* Ảnh chủ đạo bài học + bộ lọc phiếu (hoàn thiện 325 bài) */
+.lesson-hero{margin:14px 0;border-radius:18px;overflow:hidden;box-shadow:0 10px 28px rgba(8,80,70,.18)}
+.lesson-hero img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}
+.ws-filter{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:18px}
+.ws-filter label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.ws-filter select,.ws-filter input{padding:10px 12px;border:1px solid var(--line,#cfe3dd);border-radius:12px;font:inherit;background:#fff}
+.ws-filter .panel-note{margin:0}
+
+
+/* Thông báo phiên bản mới */
+.update-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:14px;max-width:min(560px,calc(100vw - 28px));background:var(--deep);color:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 18px 44px rgba(7,51,42,.38)}
+.update-toast p{margin:0;font-size:14.5px;line-height:1.45}
+.update-toast strong{display:block;font-size:16px}
+.update-toast .btn-row{flex:none;margin:0}
+.update-toast button{font:inherit;font-weight:800;border-radius:12px;padding:10px 14px;cursor:pointer;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff}
+.update-toast button.primary{background:var(--lime);border-color:var(--lime);color:var(--deep)}
+@media (max-width:620px){.update-toast{flex-direction:column;align-items:stretch;text-align:center}.update-toast .btn-row{justify-content:center}}
+@media print{.update-toast{display:none!important}}

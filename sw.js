@@ -4,7 +4,7 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v1.1.1-doi-ten";
+const VERSION = "v2.1.0-tu-cap-nhat";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",
@@ -15,6 +15,7 @@ const PRECACHE = [
   "js/qrcode.min.js",
   "js/jsqr.min.js",
   "data/content.json",
+  "version.json",
   "manifest.webmanifest",
   "assets/hero/hero-thay-co-song-ngu.webp",
   "assets/ban-do/hai-trinh-ngang.webp",
@@ -81,32 +82,90 @@ const PRECACHE = [
   "assets/ban-do/quan-dao-tinhoc-ngang.webp",
   "assets/ban-do/quan-dao-toan-ngang.webp"
 ];
+/* Tự cập nhật: code + dữ liệu luôn hỏi mạng trước (timeout thì dùng cache,
+   bản mới vẫn âm thầm ghi vào cache cho lần mở sau); ảnh/font cache-first
+   cho nhanh. Cache đặt tên theo VERSION, bản mới kích hoạt là xóa cache cũ.
+   Tiến độ/tên/sổ minh chứng ở localStorage, không đụng tới. */
+const NETWORK_TIMEOUT_MS = 3500;
+const CONTENT_TIMEOUT_MS = 6000;
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    /* cache:'reload' để không lấy phải file cũ trong HTTP cache của trình duyệt */
+    await Promise.all(PRECACHE.map(async (url) => {
+      const res = await fetch(new Request(url, { cache: "reload" }));
+      if (!res.ok) throw new Error("precache " + url);
+      await cache.put(url, res);
+    }));
+    /* Lần cài đầu tiên: kích hoạt ngay. Bản cập nhật: chờ thầy cô bấm
+       "Cập nhật ngay" hoặc tự kích hoạt khi mở lại app lần sau. */
+    if (!self.registration.active) await self.skipWaiting();
+  })());
 });
+
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-  ).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
+
+self.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (e.data && e.data.type === "GET_VERSION" && e.ports[0]) e.ports[0].postMessage({ version: VERSION });
+  if (e.data && e.data.type === "CLEAN_OLD_CACHES") {
+    e.waitUntil(caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  }
+});
+
+function isActiveWorker() { return self.registration.active === self; }
+async function putIfActive(cache, request, response) {
+  if (isActiveWorker()) await cache.put(request, response);
+}
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) await putIfActive(cache, request, res.clone());
+  return res;
+}
+
+async function networkFirst(request, timeoutMs) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  /* Luôn hỏi mạng và ghi bản mới vào cache, kể cả khi đã trả cache vì timeout */
+  const network = fetch(new Request(request, { cache: "no-cache" })).then(async (res) => {
+    if (res.ok) await putIfActive(cache, request, res.clone());
+    return res;
+  });
+  if (!cached) {
+    try { return await network; }
+    catch (err) {
+      if (request.mode === "navigate") {
+        const shell = await cache.match("index.html");
+        if (shell) return shell;
+      }
+      throw err;
+    }
+  }
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  try {
+    const fresh = await Promise.race([network, timeout]);
+    return fresh && fresh.ok ? fresh : cached;
+  } catch (err) {
+    return cached; /* mất mạng: dùng bản đã cache, không hiện lỗi */
+  }
+}
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  const isAsset = /\.(webp|png|jpg|jpeg|svg|woff2?)$/i.test(url.pathname);
-  if (isAsset) {
-    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
-      return res;
-    })));
-    return;
-  }
-  e.respondWith(caches.match(e.request).then((hit) => {
-    const net = fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
-      return res;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+  const isAsset = /\.(webp|png|jpg|jpeg|gif|svg|ico|woff2?|ttf)$/i.test(url.pathname);
+  if (isAsset) { e.respondWith(cacheFirst(e.request)); return; }
+  const isContent = url.pathname.endsWith("/data/content.json");
+  e.respondWith(networkFirst(e.request, isContent ? CONTENT_TIMEOUT_MS : NETWORK_TIMEOUT_MS));
 });

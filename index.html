@@ -91,7 +91,7 @@
 
   <section class="section" id="phan-mon" aria-label="Quần đảo môn học THCS">
     <div class="section-head">
-      <div><h2>Quần đảo môn học</h2><p>Thuật ngữ và câu lệnh riêng của môn thầy cô dạy. Mỗi môn một quần đảo, chia đảo khối 6–9 và bến chủ đề Kết nối tri thức. Mỗi môn đã mở 2 bài mẫu trọn, các bến còn lại mở dần.</p></div>
+      <div><h2>Quần đảo môn học</h2><p>Thuật ngữ và câu lệnh riêng của môn thầy cô dạy. Mỗi môn một quần đảo, chia đảo khối 6–9 và bến chủ đề Kết nối tri thức. Đủ 325 bài trọn ở 11 môn, khối 6–9 — bến chủ đề nào cũng bấm vào học được.</p></div>
     </div>
     <ol class="route-steps"><li><strong>Bước 1</strong> Chọn môn thầy cô dạy</li><li><strong>Bước 2</strong> Chọn đảo khối</li><li><strong>Bước 3</strong> Học bến bài theo lộ trình</li></ol>
     <div class="grid grid-subjects" id="subjectsGrid"></div>
@@ -125,7 +125,7 @@
   <div id="lessonsContainer"></div>
 
   <section class="section" id="phieu-kiem-tra" aria-label="Phiếu và kiểm tra">
-    <div class="section-head"><div><h2>Phiếu &amp; kiểm tra</h2><p>Phiếu học tập song ngữ và kiểm tra nhanh của từng bài mẫu, mở đúng bài để in hoặc làm ngay.</p></div></div>
+    <div class="section-head"><div><h2>Phiếu &amp; kiểm tra</h2><p>Phiếu học tập song ngữ và kiểm tra nhanh của đủ 325 bài, lọc theo môn/khối rồi mở đúng bài để in hoặc làm ngay.</p></div></div>
     <div id="worksheetList"><p class="panel-note">Đang chuẩn bị danh sách phiếu…</p></div>
   </section>
 
@@ -201,6 +201,12 @@
         <p class="panel-note" id="voiceNote">Giọng đọc dùng sẵn của trình duyệt, miễn phí. Giọng nam/nữ tùy giọng máy thầy cô có.</p>
       </article>
       <article class="panel">
+        <h3><img class="ico" src="assets/icons-custom/cai-dat.png" alt="" aria-hidden="true"> Phiên bản ứng dụng</h3>
+        <p class="panel-note">Phiên bản đang dùng: <strong id="appVersion">Đang kiểm tra…</strong></p>
+        <p class="panel-note" id="updateStatus">App tự kiểm tra bản mới khi mở, khi quay lại tab và khi có mạng lại. Cập nhật không làm mất tiến độ, tên người học hay sổ minh chứng — thầy cô không cần xóa cache.</p>
+        <button class="chip-btn" id="checkUpdateBtn" type="button"><img class="ico" src="assets/icons-custom/hoan-thanh.png" alt="" aria-hidden="true"> Kiểm tra cập nhật</button>
+      </article>
+      <article class="panel">
         <h3><img class="ico" src="assets/icons-custom/quet-qr.png" alt="" aria-hidden="true"> Chuyển tiến độ sang máy khác</h3>
         <div class="qr-wrap"><canvas id="qrCanvas" width="264" height="264" aria-label="Mã QR chứa tiến độ học"></canvas></div>
         <p class="panel-note" id="qrNote">Một mã QR duy nhất chứa toàn bộ tiến trình. Máy mới mở app, quét mã bằng camera, hoặc tải ảnh QR lên để app tự đọc.</p>
@@ -255,6 +261,10 @@
       </div>
     </div>
   </div>
+</div>
+
+<div id="importModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="importTitle">
+  <div class="modal-card"><div class="modal-body" id="importModalBody"></div></div>
 </div>
 
 <div id="presenter" class="presenter" hidden role="dialog" aria-label="Chế độ chiếu lớp"></div>
