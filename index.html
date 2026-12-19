@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thầy Cô Song Ngữ — THCS</title>
+<meta name="description" content="Ứng dụng giúp giáo viên bộ môn THCS tự học tiếng Anh vừa sức để nhúng vào bài dạy. Học 15 phút, dùng được 5 phút trong lớp.">
+<meta name="theme-color" content="#07332a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="loading" class="loading" role="status">Đang tải…</div>
+
+<header class="topbar">
+  <button id="menuBtn" class="menu-btn" aria-label="Mở menu" aria-expanded="false"><img class="ico" src="assets/icons-custom/menu.png" alt="" aria-hidden="true"></button>
+  <a class="brand brand--top" href="#tong-quan"><span class="brand-mark"><img class="ico brand-ico" src="assets/icons-custom/brand.png" alt="" aria-hidden="true"></span><span>Thầy Cô <strong>Song Ngữ</strong></span></a>
+  <span class="topbar-badge">THCS</span>
+</header>
+<div id="scrim" class="scrim" hidden></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+  <a class="brand" href="#tong-quan"><span class="brand-mark"><img class="ico brand-ico" src="assets/icons-custom/brand.png" alt="" aria-hidden="true"></span><span>Thầy Cô<br><strong>Song Ngữ</strong></span></a>
+  <p class="sidebar-sub">Tiếng Anh vừa sức cho giáo viên bộ môn THCS</p>
+  <nav class="nav">
+    <a href="#tong-quan" class="nav-item is-active"><span class="nav-ico"><img class="ico" src="assets/icons-custom/tong-quan.png" alt="" aria-hidden="true"></span>Tổng quan</a>
+    <a href="#lo-trinh" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/lo-trinh.png" alt="" aria-hidden="true"></span>Lộ trình của tôi</a>
+    <a href="#phan-chung" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/phan-chung.png" alt="" aria-hidden="true"></span>Phần chung</a>
+    <a href="#phan-mon" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/phan-mon.png" alt="" aria-hidden="true"></span>Phân môn</a>
+    <a href="#hai-trinh" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/ban-do.png" alt="" aria-hidden="true"></span>Hải trình đảo</a>
+    <a href="#bai-phan-1" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/bai-hoc.png" alt="" aria-hidden="true"></span>Phần chung 1–9</a>
+    <a href="#so-minh-chung" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/kiem-tra.png" alt="" aria-hidden="true"></span>Sổ minh chứng</a>
+    <a href="#thu-vien" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/phieu.png" alt="" aria-hidden="true"></span>Phiếu &amp; kiểm tra</a>
+    <a href="#thu-vien" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/thu-vien.png" alt="" aria-hidden="true"></span>Thư viện của tôi</a>
+    <a href="#cai-dat" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/cai-dat.png" alt="" aria-hidden="true"></span>Cài đặt &amp; chuyển máy</a>
+  </nav>
+  <div class="sidebar-foot">
+    <img src="assets/mon-hoc/thu-vien.webp" alt="Giáo viên và học sinh trong thư viện" loading="lazy">
+    <p><strong>Không gian giáo viên</strong><br>Các môn THCS · Kết nối tri thức</p>
+  </div>
+</aside>
+
+<main class="main" id="tong-quan">
+  <section class="hero" aria-label="Giới thiệu">
+    <img class="hero-img" src="assets/hero/hero-thay-co-song-ngu.webp" alt="Cô giáo chào học sinh THCS trong lớp học sáng sủa">
+    <div class="hero-shade"></div>
+    <div class="hero-content">
+      <p class="eyebrow">TIẾNG ANH CHO GIÁO VIÊN BỘ MÔN · THCS</p>
+      <h1>Không cần dạy cả tiết<br>bằng <span class="hl">tiếng Anh</span>.</h1>
+      <p class="hero-lead">Học <strong>15 phút</strong>, dùng được <strong>5 phút</strong> trong lớp. Đánh thức lại tiếng Anh đã ngủ quên, đúng câu cần nói trong bài sắp dạy.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#bai-phan-1">Học Phần 1 · Chào và mở đầu</a>
+        <a class="btn btn-ghost" href="#phan-mon">Chọn môn của tôi</a>
+      </div>
+      <ul class="hero-points">
+        <li>9 phần theo trình tự tiết học</li>
+        <li>Phân môn theo khối &amp; bài Kết nối tri thức</li>
+        <li>Tải một lần, lần sau mở gần như tức thì</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="lo-trinh" aria-label="Lộ trình của tôi">
+    <div class="section-head">
+      <div><h2>Lộ trình của tôi</h2><p>Học phần nào, dùng ngay phần đó trong tiết tới. Tiến độ lưu trên máy của thầy cô.</p></div>
+      <span class="pill" id="progressPill">0 câu & thuật ngữ đã thuộc</span>
+    </div>
+    <div class="progress" aria-hidden="true"><span id="progressBar" style="width:4%"></span></div>
+    <div class="steps">
+      <article class="step"><span class="step-num">1</span><div><h3>Chọn bài sắp dạy</h3><p>Đúng môn, đúng khối, đúng bài trong sách Kết nối tri thức.</p></div></article>
+      <article class="step"><span class="step-num">2</span><div><h3>Học 15 phút</h3><p>Thuật ngữ, câu lệnh và đoạn mở bài song ngữ của bài đó.</p></div></article>
+      <article class="step"><span class="step-num">3</span><div><h3>Mang vào lớp</h3><p>Thẻ nhắc một trang trên điện thoại hoặc in ra cầm theo.</p></div></article>
+    </div>
+  </section>
+
+  <section class="section" id="phan-chung" aria-label="Chín phần chung">
+    <div class="section-head">
+      <div><h2>Phần chung — mọi môn đều dùng</h2><p>Chia theo đúng trình tự một tiết học, từ lúc chào học sinh đến câu cứu nguy khi bí từ.</p></div>
+    </div>
+    <div class="grid grid-parts" id="partsGrid"></div>
+  </section>
+
+  <section class="section" id="phan-mon" aria-label="Phân môn THCS">
+    <div class="section-head">
+      <div><h2>Phân môn THCS</h2><p>Mỗi môn một quần đảo riêng, chia đảo khối 6–9 và bến chủ đề Kết nối tri thức. Mỗi môn đã mở 2 bài mẫu trọn, các bến còn lại mở dần.</p></div>
+    </div>
+    <div class="grid grid-subjects" id="subjectsGrid"></div>
+  </section>
+
+  <section class="section" id="the-mau" aria-label="Thẻ câu mẫu">
+    <div class="section-head">
+      <div><h2>Thẻ câu học như thế này</h2><p>Mỗi câu một ảnh đúng tình huống, có phiên âm dễ đọc, nghĩa tiếng Việt và giọng đọc mẫu.</p></div>
+      <span class="pill pill-soft">Mẫu duyệt phong cách</span>
+    </div>
+    <div class="grid grid-samples" id="samplesGrid"></div>
+  </section>
+
+
+  <section class="section" id="hai-trinh" aria-label="Hải trình song ngữ">
+    <div class="section-head">
+      <div><h2>Hải trình song ngữ</h2><p>Chín đảo phần chung nối theo đúng trình tự một tiết học. Đảo sáng lên khi thầy cô học xong, nhưng đảo nào cũng mở để vào đúng phần sắp cần.</p></div>
+      <div class="view-toggle" role="group" aria-label="Chuyển cách xem">
+        <button type="button" id="viewMapBtn" class="toggle-btn is-on"><img class="ico" src="assets/icons-custom/ban-do.png" alt="" aria-hidden="true"> Bản đồ đảo</button>
+        <button type="button" id="viewListBtn" class="toggle-btn"><img class="ico" src="assets/icons-custom/menu.png" alt="" aria-hidden="true"> Danh sách</button>
+      </div>
+    </div>
+    <p class="next-lesson"><a class="btn btn-primary" id="nextLessonLink" href="#bai-phan-1"><img class="ico" src="assets/icons-custom/lo-trinh.png" alt="" aria-hidden="true"> Bài sắp dạy của tôi: Phần 1 · Chào học sinh và mở đầu tiết học</a></p>
+    <div class="sea-map" id="seaMap" aria-label="Bản đồ 9 đảo phần chung"></div>
+    <h3 class="arch-title">Quần đảo phân môn</h3>
+    <p class="arch-note">Mỗi môn một quần đảo; vào trong môn sẽ chia đảo khối 6–9 và bến cảng từng bài Kết nối tri thức.</p>
+    <div class="archipelago" id="archipelago"></div>
+  </section>
+
+  <div id="branchesContainer"></div>
+  <div id="lessonsContainer"></div>
+
+  <section class="section" id="thu-vien" aria-label="Thư viện của tôi">
+    <div class="section-head">
+      <div><h2>Thư viện của tôi</h2><p>Những câu và thuật ngữ thầy cô đã thuộc, đã nói thật trước lớp. Tất cả lưu trên máy của thầy cô.</p></div>
+    </div>
+    <div class="panel" id="libraryList"><p class="panel-note">Đang tải thư viện…</p></div>
+  </section>
+
+  <section class="section" id="so-minh-chung" aria-label="Sổ minh chứng tiết đã nhúng tiếng Anh">
+    <div class="section-head">
+      <div><h2>Sổ minh chứng tiết đã nhúng tiếng Anh</h2><p>Dạy xong tiết nào có chêm tiếng Anh, thầy cô ghi lại một dòng. Cuối kì xuất bảng tổng hợp làm minh chứng triển khai song ngữ. Sổ lưu trên máy, đi kèm file JSON sao lưu, không nằm trong mã QR cho gọn.</p></div>
+    </div>
+    <div class="settings-grid">
+      <article class="panel">
+        <h3><img class="ico" src="assets/icons-custom/kiem-tra.png" alt="" aria-hidden="true"> Ghi một tiết vừa dạy</h3>
+        <form id="evidenceForm">
+          <label class="field">Ngày dạy<input type="date" id="evDate" required></label>
+          <label class="field">Lớp<input type="text" id="evClass" placeholder="Ví dụ: 6A1" required></label>
+          <label class="field">Bài đã dạy<select id="evLesson"></select></label>
+          <label class="field">Câu tiếng Anh đã dùng (mỗi câu một dòng)<textarea id="evSentences" rows="4" placeholder="Good morning, class!&#10;Open your books, please."></textarea></label>
+          <label class="field">Ghi chú ngắn<input type="text" id="evNote" placeholder="Học sinh đáp lại tốt, còn ngại nói…"></label>
+          <button class="chip-btn primary" type="submit"><img class="ico" src="assets/icons-custom/hoan-thanh.png" alt="" aria-hidden="true"> Ghi vào sổ</button>
+          <p class="panel-note" id="evidenceMsg" aria-live="polite"></p>
+        </form>
+      </article>
+      <article class="panel print-area" id="evidencePrint">
+        <h3><img class="ico" src="assets/icons-custom/phieu.png" alt="" aria-hidden="true"> Sổ của thầy cô</h3>
+        <div class="btn-row" id="evidenceStats" style="margin-bottom:14px"></div>
+        <div id="evidenceList"></div>
+        <div class="btn-row no-print">
+          <button class="chip-btn primary" type="button" id="exportEvidenceBtn"><img class="ico" src="assets/icons-custom/tai-xuong.png" alt="" aria-hidden="true"> Xuất bảng CSV</button>
+          <button class="chip-btn" type="button" id="printEvidenceBtn"><img class="ico" src="assets/icons-custom/in-the.png" alt="" aria-hidden="true"> In sổ minh chứng</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="cai-dat" aria-label="Cài đặt và chuyển máy">
+    <div class="section-head">
+      <div><h2>Cài đặt &amp; chuyển máy</h2><p><strong>Tiến độ học lưu trên máy của thầy cô</strong>, không gửi lên máy chủ, không cần tài khoản. Đổi máy thì quét mã QR hoặc nhập file JSON ở dưới.</p>
+      <p class="panel-note">App đếm lượt dùng ẩn danh (môn và bài được mở) để cải thiện nội dung, không gửi tên, tiến độ hay giọng nói của thầy cô.</p></div>
+    </div>
+    <div id="backupReminder" class="backup-reminder" hidden></div>
+    <div class="settings-grid">
+      <article class="panel">
+        <h3><img class="ico" src="assets/icons-custom/nghe-mau.png" alt="" aria-hidden="true"> Giọng đọc mẫu</h3>
+        <label class="field">Giọng
+          <select id="setVoice">
+            <option value="auto">Tự động</option>
+            <option value="female">Giọng nữ</option>
+            <option value="male">Giọng nam</option>
+          </select>
+        </label>
+        <label class="field">Tốc độ đọc
+          <select id="setRate">
+            <option value="0.7">Chậm</option>
+            <option value="0.85" selected>Chậm vừa</option>
+            <option value="1">Tự nhiên</option>
+          </select>
+        </label>
+        <label class="field">Nghe mẫu lặp lại
+          <select id="setRepeat">
+            <option value="1" selected>1 lần</option>
+            <option value="2">2 lần</option>
+            <option value="3">3 lần</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="setPhonetic" checked> Hiện phiên âm dễ đọc</label>
+        <label class="check"><input type="checkbox" id="setBackupRemind" checked> Nhắc sao lưu tiến độ mỗi tháng</label>
+        <button class="chip-btn primary" id="testVoiceBtn" type="button"><img class="ico" src="assets/icons-custom/nghe-mau.png" alt="" aria-hidden="true"> Nghe thử giọng</button>
+        <p class="panel-note" id="voiceNote">Giọng đọc dùng sẵn của trình duyệt, miễn phí. Giọng nam/nữ tùy giọng máy thầy cô có.</p>
+      </article>
+      <article class="panel">
+        <h3><img class="ico" src="assets/icons-custom/quet-qr.png" alt="" aria-hidden="true"> Chuyển tiến độ sang máy khác</h3>
+        <div class="qr-wrap"><canvas id="qrCanvas" width="264" height="264" aria-label="Mã QR chứa tiến độ học"></canvas></div>
+        <p class="panel-note" id="qrNote">Một mã QR duy nhất chứa toàn bộ tiến trình. Máy mới mở app, bấm “Quét mã” hoặc dán mã ở dưới.</p>
+        <div class="btn-row">
+          <button class="chip-btn primary" id="scanBtn" type="button"><img class="ico" src="assets/icons-custom/quet-qr.png" alt="" aria-hidden="true"> Quét mã QR</button>
+          <button class="chip-btn" id="exportJsonBtn" type="button"><img class="ico" src="assets/icons-custom/tai-xuong.png" alt="" aria-hidden="true"> Tải file JSON</button>
+          <label class="chip-btn file-label"><img class="ico" src="assets/icons-custom/nhap-len.png" alt="" aria-hidden="true"> Nhập file JSON<input type="file" id="importJsonFile" accept="application/json,.json" hidden></label>
+        </div>
+        <video id="scanVideo" class="scan-video" playsinline hidden></video>
+        <label class="field">Hoặc dán mã tiến độ
+          <textarea id="importCode" rows="3" placeholder="TCSN1.…"></textarea>
+        </label>
+        <button class="chip-btn" id="importCodeBtn" type="button"><img class="ico" src="assets/icons-custom/hoan-thanh.png" alt="" aria-hidden="true"> Nhận tiến độ từ mã</button>
+        <div id="importPreview" class="import-preview" hidden></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sync" id="dong-bo" aria-label="Đồng bộ tiến độ">
+    <div>
+      <h2>Học trên máy tính, mang theo điện thoại</h2>
+      <p>Tiến độ lưu trên máy của thầy cô, không cần tài khoản. Đổi máy chỉ cần quét một mã QR hoặc nhập file JSON trong mục Cài đặt &amp; chuyển máy.</p>
+    </div>
+    <a class="pill pill-light" href="#cai-dat"><img class="ico" src="assets/icons-custom/quet-qr.png" alt="" aria-hidden="true"> Mở mã QR chuyển máy</a>
+  </section>
+
+  <footer class="footer">
+    <p><strong>Thầy Cô Song Ngữ — THCS</strong> · Sản phẩm của thầy Trần Hồng Quân</p>
+    <p class="footer-note">Nội dung thuật ngữ và mẫu câu do ứng dụng tự biên soạn theo khung bài học Kết nối tri thức với cuộc sống, không sao chép sách giáo khoa.</p>
+  </footer>
+</main>
+
+<div id="presenter" class="presenter" hidden role="dialog" aria-label="Chế độ chiếu lớp"></div>
+<script src="js/progress-codec.js" defer></script>
+<script src="js/qrcode.min.js" defer></script>
+<script src="js/app.js" defer></script>
+<script data-goatcounter="https://thaycosongngu.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

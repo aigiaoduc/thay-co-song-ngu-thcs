@@ -1,0 +1,32 @@
+# Thầy Cô Song Ngữ — THCS
+
+Ứng dụng web miễn phí giúp giáo viên bộ môn THCS tự học tiếng Anh vừa sức để
+nhúng vào bài dạy. Học 15 phút, dùng được 5 phút trong lớp.
+
+- Phần chung 1–9 theo trình tự tiết học (108 câu, 46 tình huống lồng ghép).
+- 11 quần đảo phân môn, đảo khối 6–9, bến chủ đề theo khung Kết nối tri thức;
+  mỗi môn 2 bài mẫu trọn (GDTC 4 bài): thuật ngữ, câu dạy theo cụm, tình
+  huống nói + máy chấm mức nghe hiểu, hoạt động song ngữ, phiếu in, thẻ nhắc,
+  chiếu lớp 16:9.
+- Tiến độ + sổ minh chứng lưu trên máy người dùng (localStorage), không tài
+  khoản, không máy chủ. Chuyển máy bằng một mã QR hoặc file JSON.
+- Giọng đọc/chấm nói bằng API miễn phí của trình duyệt.
+
+## Cấu trúc
+- `index.html`, `css/style.css`, `js/app.js` — giao diện và logic
+- `js/progress-codec.js` — mã hóa tiến độ vào một mã QR (2 bit/câu)
+- `data/content.json` — toàn bộ nội dung (sửa nội dung ở đây)
+- `assets/` — tranh bản đồ, ảnh thẻ học, bộ icon riêng (model tạo ảnh)
+- `sw.js` — service worker: precache khung app, ảnh bài học cache khi mở bài
+
+## Cập nhật nội dung
+Thêm câu mới chỉ thêm ID vào CUỐI `SENTENCE_ORDER` trong `js/app.js` (không đổi
+thứ tự cũ để mã QR cũ vẫn đọc được), tăng `VERSION` trong `sw.js`. Tiến độ và
+sổ minh chứng lưu riêng nên cập nhật không xóa dữ liệu thầy cô.
+
+## Đưa lên GitHub Pages
+Chép toàn bộ thư mục này vào repo `thay-co-song-ngu-thcs`, push bằng GitHub
+Desktop, bật Settings → Pages (main, thư mục gốc). Mọi đường dẫn đều tương đối.
+
+## Chạy thử
+`python3 -m http.server 8000` rồi mở http://localhost:8000 (không mở file trực tiếp).
