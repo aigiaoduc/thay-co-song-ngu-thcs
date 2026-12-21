@@ -27,15 +27,15 @@
   <a class="brand" href="#/tong-quan"><span class="brand-mark"><img class="ico brand-ico" src="assets/icons-custom/brand.png" alt="" aria-hidden="true"></span><span>Thầy Cô<br><strong>Song Ngữ</strong></span></a>
   <p class="sidebar-sub">Tiếng Anh vừa sức cho giáo viên bộ môn THCS</p>
   <nav class="nav">
-    <a href="#/tong-quan" class="nav-item is-active"><span class="nav-ico"><img class="ico" src="assets/icons-custom/tong-quan.png" alt="" aria-hidden="true"></span>Tổng quan</a>
-    <a href="#/lo-trinh" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/lo-trinh.png" alt="" aria-hidden="true"></span>Lộ trình của tôi</a>
-    <a href="#/phan-chung" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/ban-do.png" alt="" aria-hidden="true"></span><span class="nav-text">Hải trình chung — 9 đảo<small>Câu nói dùng trong mọi tiết học, môn nào cũng học</small></span></a>
-    <a href="#/phan-mon" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/phan-mon.png" alt="" aria-hidden="true"></span><span class="nav-text">Quần đảo môn học<small>Thuật ngữ và câu lệnh riêng của môn thầy cô dạy</small></span></a>
-    <a href="#/so-minh-chung" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/kiem-tra.png" alt="" aria-hidden="true"></span>Sổ minh chứng</a>
-    <a href="#/phieu-kiem-tra" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/phieu.png" alt="" aria-hidden="true"></span>Phiếu &amp; kiểm tra</a>
+    <a href="#/tong-quan" class="nav-item is-active"><span class="nav-ico"><img class="ico" src="assets/icons-custom/lo-trinh.png" alt="" aria-hidden="true"></span><span class="nav-text">Học theo lộ trình<small>App dẫn từng buổi 5 phút, chỉ cần bấm Học tiếp</small></span></a>
     <a href="#/tro-choi" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/tro-choi.png" alt="" aria-hidden="true"></span><span class="nav-text">Trò chơi<small>Bắn cá mập, đánh từ dưới biển</small></span></a>
-    <a href="#/luyen-noi" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/thu-vien.png" alt="" aria-hidden="true"></span>Luyện nói &amp; thư viện</a>
+    <a href="#/tu-chon" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/ban-do.png" alt="" aria-hidden="true"></span><span class="nav-text">Tự chọn bài<small>Tìm bài sắp dạy, ghim bài, quần đảo môn học</small></span></a>
+    <a href="#/lo-trinh" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/hoan-thanh.png" alt="" aria-hidden="true"></span><span class="nav-text">Thành tích của tôi<small>Chuỗi ngày, điểm kinh nghiệm, câu cần ôn</small></span></a>
     <a href="#/cai-dat" class="nav-item"><span class="nav-ico"><img class="ico" src="assets/icons-custom/cai-dat.png" alt="" aria-hidden="true"></span>Cài đặt &amp; chuyển máy</a>
+    <p class="nav-group">Công cụ lớp học</p>
+    <a href="#/phieu-kiem-tra" class="nav-item nav-item--sub"><span class="nav-ico"><img class="ico" src="assets/icons-custom/phieu.png" alt="" aria-hidden="true"></span>Phiếu &amp; kiểm tra</a>
+    <a href="#/so-minh-chung" class="nav-item nav-item--sub"><span class="nav-ico"><img class="ico" src="assets/icons-custom/kiem-tra.png" alt="" aria-hidden="true"></span>Sổ minh chứng</a>
+    <a href="#/luyen-noi" class="nav-item nav-item--sub"><span class="nav-ico"><img class="ico" src="assets/icons-custom/thu-vien.png" alt="" aria-hidden="true"></span>Luyện nói &amp; thư viện</a>
   </nav>
   <button class="login-btn" id="loginBtn" type="button"><img class="ico" src="assets/icons-custom/hoan-thanh.png" alt="" aria-hidden="true"><span id="loginBtnText">Đăng nhập</span></button>
   <div class="sync-box" role="status" aria-live="polite">
@@ -49,6 +49,21 @@
 </aside>
 
 <main class="main" id="tong-quan">
+  <section class="section" id="hoc-lo-trinh" aria-label="Lộ trình học dẫn dắt">
+    <div id="pathHome"><p class="panel-note">Đang chuẩn bị lộ trình của thầy cô…</p></div>
+  </section>
+
+  <section class="section" id="buoi-hoc" aria-label="Buổi học 5 phút">
+    <div id="sessionBox"><p class="panel-note">Buổi học sẽ hiện ở đây khi thầy cô bấm Học tiếp.</p></div>
+  </section>
+
+  <section class="section" id="tu-chon" aria-label="Tự chọn bài">
+    <div class="section-head">
+      <div><h2>Tự chọn bài</h2><p>Sắp vào tiết cần đúng bài gấp thì tìm và ghim ở đây. Học hằng ngày thì cứ đi theo lộ trình, app tự dẫn.</p></div>
+    </div>
+    <div id="selfPickBox"><p class="panel-note">Đang chuẩn bị danh sách bài…</p></div>
+  </section>
+
   <section class="hero" aria-label="Giới thiệu">
     <img class="hero-img" src="assets/hero/hero-thay-co-song-ngu.webp" alt="Cô giáo chào học sinh THCS trong lớp học sáng sủa">
     <div class="hero-shade"></div>
@@ -274,6 +289,9 @@
           <label class="field">Môn đang dạy<select id="profileSubject"><option value="">Chưa chọn môn</option></select></label>
           <label class="field">Khối chính<select id="profileGrade"><option value="">Chưa chọn</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label>
         </div>
+        <label class="field">Mỗi ngày thầy cô học bao lâu?
+          <select id="profileGoal"><option value="5">5 phút — nhẹ nhàng</option><option value="10" selected>10 phút — đều đặn</option><option value="15">15 phút — tăng tốc</option></select>
+        </label>
         <button class="btn btn-primary modal-main" type="submit">Bắt đầu học</button>
       </form>
       <div class="btn-row modal-alt">
@@ -292,6 +310,7 @@
 <script src="js/progress-codec.js" defer></script>
 <script src="js/qrcode.min.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/path.js" defer></script>
 <script src="js/game.js" defer></script>
 <script data-goatcounter="https://thaycosongngu.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

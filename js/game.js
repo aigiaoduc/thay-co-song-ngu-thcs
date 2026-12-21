@@ -170,7 +170,7 @@ function buildGameUI(box) {
       <button type="button" class="chip-btn" id="gameSound">${gameStore.sound ? "Âm thanh: Bật" : "Âm thanh: Tắt"}</button>
       <span class="panel-note" id="gameBest"></span>
     </div>
-    <p class="panel-note">Mỗi lượt ${GAME_ROUND} cá. Gõ đúng từng ký tự, sai nhẹ không phạt nặng. Chơi xong có màn ôn nghĩa tiếng Việt. Điểm cao nhất lưu trên máy này; chơi game không tự đánh dấu đã thuộc.</p>
+    <p class="panel-note">Mỗi lượt ${GAME_ROUND} cá. Gõ đúng từng ký tự, sai nhẹ không phạt nặng. Chơi xong có màn ôn nghĩa tiếng Việt. Điểm cao nhất lưu trên máy này; chơi game không tự đánh dấu đã thuộc, cá chưa kịp sẽ tự vào hàng đợi ôn của lộ trình ngày mai.</p>
   </div>
   <div class="game-stage-wrap" id="gameStageWrap" hidden>
     <div class="game-hud">
@@ -366,6 +366,7 @@ function hitShark(shark) {
 function biteShark(shark) {
   shark.state = "bite"; shark.t = 0; G.hurtT = 700; sfx.bite();
   G.hearts--; G.streak = 0; G.missed.push(shark.item);
+  if (typeof window.PathQueueReview === "function" && shark.item.id) window.PathQueueReview([shark.item.id]);
   if (targetShark() === shark || G.typed) { G.typed = ""; $("#gameInput").value = ""; }
   $("#gameFeedback").textContent = `Cá cắn mất một tim! “${shark.item.en}” nghĩa là ${shark.item.vi || "…"}.`;
   updateHud();

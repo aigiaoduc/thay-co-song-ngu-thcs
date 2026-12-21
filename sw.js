@@ -4,14 +4,14 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v2.2.0-tro-choi";
+const VERSION = "v2.3.0-lo-trinh-dan-dat";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",
   "index.html",
   "css/style.css",
   "js/app.js",
-  "js/game.js",
+  "js/path.js", "js/game.js",
   "js/progress-codec.js",
   "js/qrcode.min.js",
   "js/jsqr.min.js",
