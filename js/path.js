@@ -134,7 +134,10 @@ function renderPathHome() {
   const stageDone = stageNodes.filter(nodeDone).length;
   const pinned = pathStore.pinned.map((id) => findLessonById(id)).filter(Boolean);
   let nodeIdx = 0;
-  const pathHTML = stages.map((st) => `
+  const stageArt = ["chang-1-khoi-hanh", "chang-2-mon-hoc", "chang-3-hai-dang", "chang-2-mon-hoc", "chang-3-hai-dang", "chang-4-dich-den"];
+  const pathHTML = stages.map((st, si) => `
+    <section class="path-map" aria-label="${esc(st.name)}">
+    <img class="path-map-art${si === 3 || si === 4 ? " is-flip" : ""}" src="assets/ban-do/lo-trinh/${stageArt[Math.min(si, stageArt.length - 1)]}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
     <div class="path-stage"><span>${esc(st.name)}</span></div>
     ${st.sessions.map((n) => {
       const i = nodeIdx++;
@@ -153,7 +156,7 @@ function renderPathHome() {
           ${isCur ? `<button type="button" class="btn btn-primary path-start" data-node="${n.id}">Học tiếp buổi này</button>` : ""}
         </div>
       </div>`;
-    }).join("")}`).join("");
+    }).join("")}</section>`).join("");
   box.innerHTML = `
     <div class="path-hero">
       <div>
@@ -179,7 +182,7 @@ function renderPathHome() {
       <img class="path-hero-img" src="assets/ban-do/hai-trinh-ngang.webp" alt="Bản đồ hải trình các đảo" loading="lazy">
     </div>
     <div class="path-track" id="pathTrack">${pathHTML}</div>
-    <p class="panel-note path-note">Đi theo đường từ dưới lên: nút xanh đã xong, nút sáng là buổi hôm nay, nút mờ là sắp tới. Muốn học bài khác ngoài lộ trình, vào mục Tự chọn bài.</p>`;
+    <p class="panel-note path-note">Đi theo đường biển trên bản đồ: nút xanh đã xong, nút sáng là buổi hôm nay, nút mờ là sắp tới. Muốn học bài khác ngoài lộ trình, vào mục Tự chọn bài.</p>`;
   box.querySelectorAll("[data-node]").forEach((b) =>
     b.addEventListener("click", () => openSession(b.dataset.node)));
   const pick = $("#pathPickSubject");

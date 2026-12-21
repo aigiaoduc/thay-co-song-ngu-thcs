@@ -4,7 +4,7 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v2.3.0-lo-trinh-dan-dat";
+const VERSION = "v2.4.0-ban-do-ai-mobile";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",
@@ -21,6 +21,10 @@ const PRECACHE = [
   "assets/hero/hero-thay-co-song-ngu.webp",
   "assets/ban-do/hai-trinh-ngang.webp",
   "assets/ban-do/hai-trinh-doc.webp",
+  "assets/ban-do/lo-trinh/chang-1-khoi-hanh.webp",
+  "assets/ban-do/lo-trinh/chang-2-mon-hoc.webp",
+  "assets/ban-do/lo-trinh/chang-3-hai-dang.webp",
+  "assets/ban-do/lo-trinh/chang-4-dich-den.webp",
   "assets/icons-custom/an-chu.png",
   "assets/icons-custom/bai-hoc.png",
   "assets/icons-custom/ban-do.png",
