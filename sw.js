@@ -4,7 +4,7 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v2.4.2-font-tieng-viet";
+const VERSION = "v2.4.3-thong-bao-chua-mo";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",

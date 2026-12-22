@@ -150,7 +150,7 @@ function renderPathHome() {
           data-node="${n.id}" aria-label="${esc(n.title)} buổi ${n.part}/${n.parts}${done ? " đã xong" : isCur ? " đang tới" : " sắp tới"}">
           ${done ? "✓" : isCur ? "★" : n.part}
         </button>
-        <div class="path-node-label ${isCur ? "is-current" : ""}">
+        <div class="path-node-label ${isCur ? "is-current" : ""}" data-node-label="${n.id}" title="${locked ? "Bến sắp tới" : ""}">
           <strong>${esc(shortTitle(n))}</strong>
           <small>Buổi ${n.part}/${n.parts} · ${n.items.length} câu · 5 phút</small>
           ${isCur ? `<button type="button" class="btn btn-primary path-start" data-node="${n.id}">Học tiếp buổi này</button>` : ""}
@@ -185,6 +185,8 @@ function renderPathHome() {
     <p class="panel-note path-note">Đi theo đường biển trên bản đồ: nút xanh đã xong, nút sáng là buổi hôm nay, nút mờ là sắp tới. Muốn học bài khác ngoài lộ trình, vào mục Tự chọn bài.</p>`;
   box.querySelectorAll("[data-node]").forEach((b) =>
     b.addEventListener("click", () => openSession(b.dataset.node)));
+  box.querySelectorAll("[data-node-label]").forEach((el) =>
+    el.addEventListener("click", (e) => { if (!e.target.closest("button")) openSession(el.dataset.nodeLabel); }));
   const pick = $("#pathPickSubject");
   if (pick) pick.addEventListener("click", openProfileModal);
   const curEl = box.querySelector(".path-node.is-current");
@@ -254,6 +256,69 @@ function renderSelfPick() {
   }));
 }
 
+
+/* ---------- Thông báo giữa màn hình khi bấm bến chưa tới lượt ---------- */
+let lockedNoticeReturnFocus = null;
+function showLockedNotice(node, cur, nodes) {
+  closeLockedNotice(true);
+  const diff = Math.max(1, nodes.indexOf(node) - nodes.indexOf(cur));
+  const remainText = diff === 1
+    ? "Chỉ còn buổi hiện tại nữa là tới lượt bến này."
+    : `Còn ${diff} buổi nữa là tới lượt bến này.`;
+  const wrap = document.createElement("div");
+  wrap.id = "lockedNotice";
+  wrap.className = "modal locked-modal";
+  wrap.setAttribute("role", "dialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-labelledby", "lockedNoticeTitle");
+  wrap.innerHTML = `
+    <div class="modal-card locked-card">
+      <div class="locked-head">
+        <span class="locked-icon"><img src="assets/icons-custom/lo-trinh.png" alt="" aria-hidden="true"></span>
+        <p class="locked-eyebrow">HẢI TRÌNH SONG NGỮ</p>
+        <h2 id="lockedNoticeTitle">Bến này chưa mở</h2>
+      </div>
+      <div class="locked-body">
+        <p>Thầy cô vừa bấm <strong>${esc(node.title)} · Buổi ${node.part}/${node.parts}</strong>. ${remainText}</p>
+        <div class="locked-current">
+          <span>Buổi đang tới của thầy cô</span>
+          <strong>${esc(cur.title)} · Buổi ${cur.part}/${cur.parts}</strong>
+          <small>${cur.items.length} câu cốt lõi · nghe mẫu, nói thử, tình huống lớp thật</small>
+        </div>
+        <p class="locked-note">Đi từng bến một cho chắc nhé. Cần bài gấp cho tiết sau, thầy cô vào mục Tự chọn bài vẫn mở được ngay.</p>
+        <button type="button" class="btn btn-primary modal-main locked-main" id="lockedGoBtn">Học buổi hiện tại · 5 phút</button>
+        <div class="btn-row modal-alt locked-alt">
+          <button type="button" class="chip-btn" id="lockedLaterBtn">Để sau</button>
+        </div>
+      </div>
+    </div>`;
+  lockedNoticeReturnFocus = document.activeElement;
+  document.body.appendChild(wrap);
+  document.body.classList.add("no-scroll");
+  requestAnimationFrame(() => wrap.classList.add("is-open"));
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) closeLockedNotice(); });
+  wrap.querySelector("#lockedLaterBtn").addEventListener("click", () => closeLockedNotice());
+  wrap.querySelector("#lockedGoBtn").addEventListener("click", () => {
+    closeLockedNotice(true);
+    openSession(cur.id);
+  });
+  document.addEventListener("keydown", lockedNoticeEsc);
+  wrap.querySelector("#lockedGoBtn").focus();
+}
+function lockedNoticeEsc(e) { if (e.key === "Escape") closeLockedNotice(); }
+function closeLockedNotice(instant) {
+  const wrap = document.getElementById("lockedNotice");
+  document.removeEventListener("keydown", lockedNoticeEsc);
+  if (!wrap) return;
+  document.body.classList.remove("no-scroll");
+  if (instant) { wrap.remove(); return; }
+  wrap.classList.remove("is-open");
+  wrap.classList.add("is-closing");
+  setTimeout(() => wrap.remove(), 220);
+  if (lockedNoticeReturnFocus && lockedNoticeReturnFocus.focus) lockedNoticeReturnFocus.focus();
+  lockedNoticeReturnFocus = null;
+}
+
 /* ---------- Buổi học dẫn dắt từng bước ---------- */
 let session = null;
 function openSession(nodeId) {
@@ -262,7 +327,7 @@ function openSession(nodeId) {
   if (!node) return;
   const cur = currentNode(nodes);
   if (!nodeDone(node) && cur && node.id !== cur.id) {
-    alert("Buổi này sắp tới trong lộ trình. Thầy cô học buổi đang sáng trước nhé — hoặc vào Tự chọn bài nếu cần bài gấp cho tiết sau.");
+    showLockedNotice(node, cur, nodes);
     return;
   }
   const due = dueReviewItems(5);
