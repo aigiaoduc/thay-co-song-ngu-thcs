@@ -17,14 +17,17 @@
 <body>
 
 <header class="topbar">
-  <button id="menuBtn" class="menu-btn" aria-label="Mở menu" aria-expanded="false"><img class="ico" src="assets/icons-custom/menu.png" alt="" aria-hidden="true"></button>
+  <button id="menuBtn" class="menu-btn" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="sidebar"><span class="menu-bar" aria-hidden="true"></span><span class="menu-bar" aria-hidden="true"></span><span class="menu-bar" aria-hidden="true"></span></button>
   <a class="brand brand--top" href="#/tong-quan"><span class="brand-mark"><img class="ico brand-ico" src="assets/icons-custom/brand.png" alt="" aria-hidden="true"></span><span>Thầy Cô <strong>Song Ngữ</strong></span></a>
   <span class="sync-mini" id="syncMini" role="status">Đang đồng bộ…</span><button class="login-btn login-btn--top" id="loginBtnTop" type="button">Đăng nhập</button>
 </header>
 <div id="scrim" class="scrim" hidden></div>
 
 <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
-  <a class="brand" href="#/tong-quan"><span class="brand-mark"><img class="ico brand-ico" src="assets/icons-custom/brand.png" alt="" aria-hidden="true"></span><span>Thầy Cô<br><strong>Song Ngữ</strong></span></a>
+  <div class="drawer-head">
+    <a class="brand" href="#/tong-quan"><span class="brand-mark"><img class="ico brand-ico" src="assets/icons-custom/brand.png" alt="" aria-hidden="true"></span><span>Thầy Cô<br><strong>Song Ngữ</strong></span></a>
+    <button id="menuCloseBtn" class="menu-close-btn" type="button" aria-label="Đóng menu"><span class="close-bar" aria-hidden="true"></span><span class="close-bar" aria-hidden="true"></span></button>
+  </div>
   <p class="sidebar-sub">Tiếng Anh vừa sức cho giáo viên bộ môn THCS</p>
   <nav class="nav">
     <a href="#/tong-quan" class="nav-item is-active"><span class="nav-ico"><img class="ico" src="assets/icons-custom/lo-trinh.png" alt="" aria-hidden="true"></span><span class="nav-text">Học theo lộ trình<small>App dẫn từng buổi 5 phút, chỉ cần bấm Học tiếp</small></span></a>
