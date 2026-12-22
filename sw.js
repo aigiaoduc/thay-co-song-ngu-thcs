@@ -4,12 +4,33 @@
    lần sau mở gần như tức thì và học được khi mất mạng phần đã tải.
    Tiến độ + sổ minh chứng KHÔNG nằm trong cache (localStorage riêng)
    nên cập nhật nội dung không bao giờ xóa tiến độ. */
-const VERSION = "v2.4.1-menu-mobile";
+const VERSION = "v2.4.2-font-tieng-viet";
 const CACHE = "thay-co-song-ngu-" + VERSION;
 const PRECACHE = [
   "./",
   "index.html",
   "css/style.css",
+  "assets/fonts/be-vietnam-pro-400-italic-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-400-italic-latin.woff2",
+  "assets/fonts/be-vietnam-pro-400-italic-vietnamese.woff2",
+  "assets/fonts/be-vietnam-pro-400-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-400-latin.woff2",
+  "assets/fonts/be-vietnam-pro-400-vietnamese.woff2",
+  "assets/fonts/be-vietnam-pro-500-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-500-latin.woff2",
+  "assets/fonts/be-vietnam-pro-500-vietnamese.woff2",
+  "assets/fonts/be-vietnam-pro-600-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-600-latin.woff2",
+  "assets/fonts/be-vietnam-pro-600-vietnamese.woff2",
+  "assets/fonts/be-vietnam-pro-700-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-700-latin.woff2",
+  "assets/fonts/be-vietnam-pro-700-vietnamese.woff2",
+  "assets/fonts/be-vietnam-pro-800-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-800-latin.woff2",
+  "assets/fonts/be-vietnam-pro-800-vietnamese.woff2",
+  "assets/fonts/be-vietnam-pro-900-latin-ext.woff2",
+  "assets/fonts/be-vietnam-pro-900-latin.woff2",
+  "assets/fonts/be-vietnam-pro-900-vietnamese.woff2",
   "js/app.js",
   "js/path.js", "js/game.js",
   "js/progress-codec.js",

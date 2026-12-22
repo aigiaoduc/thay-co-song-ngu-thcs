@@ -116,6 +116,11 @@ function currentSet() {
 const gameUI = { type: "bai-sap-day", part: "", subject: "", grade: 6, ready: false, tracked: false };
 function initGamePage() {
   if (!DATA) return;
+  /* Nạp sẵn font tự host cho chữ vẽ trên canvas (bảng từ, nhãn Mục tiêu) đúng dấu tiếng Việt */
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load("800 34px 'Be Vietnam Pro'", "Mục tiêu ệ ộ");
+    document.fonts.load("900 40px 'Be Vietnam Pro'", "Đúng rồi ệ");
+  }
   if (!gameUI.tracked) { trackUsage("mo-tro-choi", "Mở trò chơi bắn cá mập"); gameUI.tracked = true; }
   const box = $("#gameBox");
   if (!box) return;
